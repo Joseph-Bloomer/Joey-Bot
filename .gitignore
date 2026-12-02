@@ -4,7 +4,7 @@ instance/semantic_memory.json
 instance/joeybot.db
 instance/vectordb/
 logs/
-.claude/
+.claude/settings.local.json
 .env
 .coverage
 *.log
