@@ -1,0 +1,18 @@
+"""At session start, give Claude a short briefing on the repo state."""
+import subprocess, urllib.request
+
+def run(*cmd):
+    return subprocess.run(cmd, capture_output=True, text=True).stdout.strip()
+
+branch = run("git", "branch", "--show-current")
+status = run("git", "status", "--short") or "clean"
+recent = run("git", "log", "-3", "--oneline")
+
+try:
+    urllib.request.urlopen("http://localhost:11434/api/tags", timeout=1)
+    ollama = "running"
+except Exception:
+    ollama = "NOT running (the app and anything needing models will fail)"
+
+print(f"Branch: {branch}\nUncommitted:\n{status}\n"
+      f"Recent commits:\n{recent}\nOllama: {ollama}")

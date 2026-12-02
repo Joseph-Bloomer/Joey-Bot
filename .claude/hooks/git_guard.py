@@ -1,9 +1,17 @@
 """Block git commands that can throw away uncommitted work."""
 import json, re, subprocess, sys
 
-DANGEROUS = re.compile(r"\bgit\s+(checkout|switch|reset\s+--hard|clean\s+-\w*f)")
-
-event = json.load(sys.stdin)                      # the "note" from Claude Code
+# switch/checkout lose edits when moving branch, but -c/-b (new branch) carry them over safely.
+# restore discards edits, except --staged which only unstages.
+DANGEROUS = re.compile(
+    r"\bgit\s+(switch(?!\s+-c)|checkout(?!\s+-b)|restore(?!\s+--staged)"
+    r"|reset\s+--hard|clean\s+-\w*f)"
+)
+from pathlib import Path
+raw = sys.stdin.read()
+with open(Path(__file__).with_name("guard.log"), "a", encoding="utf-8") as f:
+    f.write(raw + "\n")
+event = json.loads(raw)                     # the "note" from Claude Code
 command = event.get("tool_input", {}).get("command", "")
 
 if DANGEROUS.search(command):

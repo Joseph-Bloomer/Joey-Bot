@@ -1,8 +1,14 @@
 {
+  "permissions": {
+    "deny": [
+      "Read(./.env)",
+      "Edit(./.env)"
+    ]
+  },
   "hooks": {
     "PreToolUse": [
       {
-        "matcher": "Bash",
+        "matcher": "Bash|PowerShell",
         "hooks": [
           { "type": "command",
             "command": "python \"$CLAUDE_PROJECT_DIR/.claude/hooks/git_guard.py\"" }
@@ -16,6 +22,23 @@
           { "type": "command",
             "command": "python \"$CLAUDE_PROJECT_DIR/.claude/hooks/test_guard.py\"",
             "timeout": 120 }
+        ]
+      }
+    ],
+    "SessionStart": [
+      {
+        "hooks": [
+          { "type": "command",
+            "command": "python \"$CLAUDE_PROJECT_DIR/.claude/hooks/session_brief.py\"" }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          { "type": "command",
+            "command": "python \"$CLAUDE_PROJECT_DIR/.claude/hooks/stop_guard.py\"",
+            "timeout": 180 }
         ]
       }
     ]
