@@ -5,6 +5,7 @@ working tree. Exit code 2 = blocked, 0 = allowed (Claude Code's hook contract).
 """
 import json
 import os
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -104,22 +105,83 @@ BLOCK_WHEN_DIRTY = [
     "git reset HEAD --hard",
     "git clean -fd",
     "git clean -d -f",
+    # review 2, finding 1: any shell flag that runs its quoted argument
+    'bash -lc "git checkout main"',
+    'powershell -C "git checkout main"',
+    'cmd /c "git checkout main"',
+    # review 2, finding 2: substitutions run even inside double quotes
+    'echo "$(git checkout main)"',
+    'echo "`git checkout main`"',
+    'Write-Output @"\n$(git checkout main)\n"@',
+    # review 2, finding 3: a command after the heredoc marker on the same line
+    "cat <<EOF && git checkout main\nhi\nEOF",
+    # review 2, finding 4: forced branch creation discards edits
+    "git checkout -f -b x",
+    "git checkout -bf x",
+    "git switch -fc x",
+    "git switch -c x --discard-changes",
+    # review 2, finding 8: git written as a quoted name or path
+    '& "git" checkout main',
+    "& 'git' reset --hard",
+    '& "C:\\Program Files\\Git\\bin\\git.exe" checkout main',
 ]
 
-# review 8: target another repo, so the status check can't vouch for it.
+# The guard on main (before this branch) searched the raw command with this regex.
+OLD_GUARD = re.compile(
+    r"\bgit\s+(switch(?!\s+-c)|checkout(?!\s+-b)|restore(?!\s+--staged)"
+    r"|reset\s+--hard|clean\s+-\w*f)")
+
+# Real commands the old guard blocked; none of that protection may be lost.
+OLD_GUARD_BLOCKED = [
+    'ssh host "git reset --hard"',
+    "ssh host 'git checkout main'",
+    'eval "git checkout main"',
+    "watch 'git reset --hard'",
+    'powershell "git checkout main"',
+    'pwsh -Command "git checkout main"',
+    'cmd /k "git checkout main"',
+    'Invoke-Expression "git checkout main"',
+    'git commit -m "$(git checkout main)"',
+    "bash <<EOF\ngit checkout main\nEOF",
+    "cat <<EOF\n$(git checkout main)\nEOF",
+    "Write-Output @'\ngit checkout main\n'@ | powershell -",
+    'xargs -I{} sh -c "git checkout {}"',
+    "sudo git reset --hard",
+    "time git checkout main",
+    "git switch -C x",
+    "git clean -xdf",
+    "git checkout -- app.py",
+    "git restore app.py",
+    "git reset --hard",
+]
+
+# Target another repo or directory, so the status check can't vouch for it.
 BLOCK_ALWAYS = [
+    # review 1, item 8
     "git -C ../other checkout main",
     "git -C . checkout main",
+    'git -C "my dir" checkout main',
     "git --git-dir .git checkout main",
     "git --git-dir=.git reset --hard",
     "git --work-tree=. restore app.py",
     "GIT_DIR=.git git checkout main",
+    # review 2, finding 5: changing directory first
+    "cd ../other && git reset --hard",
+    "pushd ../other; git checkout main",
+    "Set-Location ../other; git checkout main",
 ]
 
 ALLOW_WHEN_DIRTY = [
     'git commit -m "don\'t git reset --hard"',
+    "git commit -m 'never git checkout main'",
+    'git commit -am "never git checkout main"',
+    'git commit --message "git reset --hard is dangerous"',
+    'git commit -m "line one\nnever git reset --hard"',
     "git commit -m @'\nfix: stop git checkout main from losing work\n'@",
     "git commit -F - <<'EOF'\nfix: never git reset --hard\nEOF",
+    "git commit -F - <<'EOF'\nnever git reset --hard \\\nEOF",
+    "cd .. && git status",
+    "git checkout -b x && cd ..",
     "git switch -c x",
     "git checkout -b x",
     "git restore --staged app.py",
@@ -135,9 +197,19 @@ def test_blocks_when_dirty(dirty_repo, command):
     assert_exit(run_hook(dirty_repo, command), BLOCKED, command)
 
 
-@pytest.mark.parametrize("command", BLOCK_WHEN_DIRTY)
+@pytest.mark.parametrize("command", BLOCK_WHEN_DIRTY + OLD_GUARD_BLOCKED)
 def test_allows_when_clean(clean_repo, command):
     assert_exit(run_hook(clean_repo, command), ALLOWED, command)
+
+
+@pytest.mark.parametrize("command", OLD_GUARD_BLOCKED)
+def test_old_guard_really_blocked_it(command):
+    assert OLD_GUARD.search(command), f"{command!r} is not something the old guard blocked"
+
+
+@pytest.mark.parametrize("command", OLD_GUARD_BLOCKED)
+def test_keeps_old_guard_protection(dirty_repo, command):
+    assert_exit(run_hook(dirty_repo, command), BLOCKED, command)
 
 
 @pytest.mark.parametrize("command", BLOCK_ALWAYS)
