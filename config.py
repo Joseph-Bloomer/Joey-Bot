@@ -101,6 +101,14 @@ CLOUD_MODELS = {
 CLOUD_ENABLED = any(os.environ.get(m["api_key_env"], "") for m in CLOUD_MODELS.values())
 LOCAL_MODEL_DISPLAY_NAME = "Gemma 3 4B (Local)"
 
+# Extra local Ollama models offered in the model dropdown (display name -> Ollama tag).
+# Chat generation only: classification, extraction and embeddings always use
+# CHAT_MODEL and EMBEDDING_MODEL above. Pull each tag first (`ollama pull <tag>`).
+EXTRA_LOCAL_MODELS = {
+    "Gemma 4 E4B (Local)": "gemma4:e4b",
+}
+LOCAL_MODEL_NAMES = {LOCAL_MODEL_DISPLAY_NAME, *EXTRA_LOCAL_MODELS}
+
 # --- Web Search ---
 TAVILY_API_KEY = os.environ.get("TAVILY_API_KEY", "")
 WEB_SEARCH_ENABLED = True                    # Master switch for web search feature

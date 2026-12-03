@@ -8,6 +8,9 @@ Optional extras: Gemini 3.5 Flash as a cloud model and Tavily web search.
 - **Three-tier memory:** recent messages, semantic memories in a local Qdrant store
   (hybrid dense + BM25 search), and a rolling per-conversation summary. Memories decay,
   consolidate and are pruned in the background.
+- **Extra local model:** Gemma 4 E4B (`gemma4:e4b`) is also in the model dropdown for chat.
+  Classification, memory extraction and embeddings still use Gemma 3 4B. Add more in
+  `EXTRA_LOCAL_MODELS` in `config.py`.
 - **Optional cloud model:** pick Gemini 3.5 Flash from the model dropdown when
   `GEMINI_API_KEY` is set. Errors are shown explicitly, never hidden by a silent fallback.
 - **Optional web search:** Off / Auto / On toggle, using Tavily when `TAVILY_API_KEY` is set.
@@ -21,6 +24,7 @@ Optional extras: Gemini 3.5 Flash as a cloud model and Tavily web search.
    ```bash
    ollama pull gemma3:4b
    ollama pull nomic-embed-text
+   ollama pull gemma4:e4b        # optional: Gemma 4 E4B chat option
    ```
 3. Install dependencies:
    ```bash
