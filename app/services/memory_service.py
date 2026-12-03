@@ -3,7 +3,6 @@
 import hashlib
 import json
 import re
-from datetime import datetime
 from typing import Any
 
 import config
@@ -12,6 +11,7 @@ from app.models.base import BaseLLM
 from app.prompts import format_fact_extraction_prompt
 from app.services.retrieval import HybridRetriever
 from utils.logger import get_logger
+from utils.time_helpers import utcnow_naive
 
 logger = get_logger()
 
@@ -68,7 +68,7 @@ class MemoryService:
         importance: float = 0.5,
     ) -> dict[str, Any]:
         """Build the standard metadata dict for a new memory."""
-        now = datetime.utcnow().isoformat()
+        now = utcnow_naive().isoformat()
         return {
             "memory_type": "semantic",
             "importance": importance,
@@ -201,7 +201,7 @@ class MemoryService:
                 return ''
 
             # Update access metadata for each returned memory
-            now = datetime.utcnow().isoformat()
+            now = utcnow_naive().isoformat()
             for r in results:
                 existing = self.store.get_memory(r["memory_id"])
                 if existing:

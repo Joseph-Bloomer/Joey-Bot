@@ -2,7 +2,6 @@
 
 import json
 import os
-from datetime import datetime
 
 from flask import Flask, Response, jsonify, render_template, request, stream_with_context
 from flask_cors import CORS
@@ -21,6 +20,7 @@ from app.services.orchestrator import ChatOrchestrator
 from app.services.reranker import HeuristicReranker
 from utils.logger import get_logger, setup_logging
 from utils.logger import log_token_usage as log_token
+from utils.time_helpers import utcnow_naive
 
 # Setup logging
 setup_logging()
@@ -154,7 +154,7 @@ def _record_pipeline_run(orch):
         stages["post_process"]["detail"] = "completed"
 
     run = {
-        "timestamp": datetime.utcnow().isoformat() + "Z",
+        "timestamp": utcnow_naive().isoformat() + "Z",
         "user_message": (ctx.get("user_message", "") or "")[:120],
         "classification": {
             "memory_need": memory_need,
@@ -314,7 +314,7 @@ def save_user_profile():
         db.session.add(profile)
     profile.name = data.get('name', '')[:100]  # Limit name length
     profile.details = data.get('details', '')
-    profile.updated_at = datetime.utcnow()
+    profile.updated_at = utcnow_naive()
     db.session.commit()
     return jsonify({'success': True})
 
@@ -534,7 +534,7 @@ def save_message():
     # Update conversation's last_updated
     convo = Conversation.query.get(conversation_id)
     if convo:
-        convo.last_updated = datetime.utcnow()
+        convo.last_updated = utcnow_naive()
 
     msg = Message(
         conversation_id=conversation_id,

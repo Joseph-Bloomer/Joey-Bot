@@ -3,7 +3,6 @@
 import json
 import time
 from collections.abc import Generator
-from datetime import datetime
 from typing import Any
 
 import config
@@ -12,6 +11,7 @@ from app.models.cloud_wrapper import CloudGenerationError
 from app.prompts import get_mode_prefix
 from app.services.web_search import WebSearchService
 from utils.logger import get_logger
+from utils.time_helpers import utcnow_naive
 
 logger = get_logger()
 
@@ -433,7 +433,7 @@ class ChatOrchestrator:
         try:
             # Update access metadata for retrieved memories
             if ctx["scored_candidates"]:
-                now = datetime.utcnow().isoformat()
+                now = utcnow_naive().isoformat()
                 for candidate in ctx["scored_candidates"]:
                     try:
                         existing = self.memory_service.store.get_memory(candidate["memory_id"])

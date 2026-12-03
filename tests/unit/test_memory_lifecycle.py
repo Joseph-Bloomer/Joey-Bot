@@ -23,11 +23,12 @@ Run from the project root:
 """
 
 import math
-from datetime import datetime, timedelta
+from datetime import timedelta
 
 import pytest
 
 from app.services.memory_lifecycle import MemoryLifecycle
+from utils.time_helpers import utcnow_naive
 
 # ---------------------------------------------------------------------------
 # Helpers
@@ -45,7 +46,7 @@ def make_meta(
         days_old:     How many days ago the memory was created.
         access_count: Number of times this memory has been retrieved.
     """
-    created_at = (datetime.utcnow() - timedelta(days=days_old)).isoformat()
+    created_at = (utcnow_naive() - timedelta(days=days_old)).isoformat()
     return {
         "importance": importance,
         "created_at": created_at,
@@ -118,7 +119,7 @@ class TestImportanceWeight:
         Both candidates are brand-new (recency=1.0) with no access,
         so the only difference is the importance component.
         """
-        today = datetime.utcnow().isoformat()
+        today = utcnow_naive().isoformat()
         low  = lifecycle.calculate_strength({"importance": 0.0, "created_at": today, "access_count": 0})
         high = lifecycle.calculate_strength({"importance": 1.0, "created_at": today, "access_count": 0})
 
@@ -170,13 +171,13 @@ class TestRecencyWeight:
         """The recency value for a 0-day-old memory should exactly match
         exp(-DECAY_RATE * 0) = 1.0.
         """
-        today = datetime.utcnow().isoformat()
+        today = utcnow_naive().isoformat()
         recency = lifecycle._compute_recency(today)
         assert recency == pytest.approx(math.exp(-MemoryLifecycle.DECAY_RATE * 0))
 
     def test_recency_at_30_days_matches_formula(self, lifecycle):
         """Verify the exact recency value at 30 days against exp(-0.05 * 30)."""
-        thirty_days_ago = (datetime.utcnow() - timedelta(days=30)).isoformat()
+        thirty_days_ago = (utcnow_naive() - timedelta(days=30)).isoformat()
         recency = lifecycle._compute_recency(thirty_days_ago)
         expected = math.exp(-MemoryLifecycle.DECAY_RATE * 30)
         assert recency == pytest.approx(expected, abs=1e-6)
@@ -195,7 +196,7 @@ class TestAccessWeight:
 
         Both candidates are brand-new (recency=1.0) to keep recency identical.
         """
-        today = datetime.utcnow().isoformat()
+        today = utcnow_naive().isoformat()
         cap = int(MemoryLifecycle.ACCESS_CAP)
 
         no_access = lifecycle.calculate_strength({"importance": 0.5, "created_at": today, "access_count": 0})
@@ -214,7 +215,7 @@ class TestAccessWeight:
         """Access counts above ACCESS_CAP should produce the same strength as
         exactly ACCESS_CAP, because access_score = min(count / CAP, 1.0).
         """
-        today = datetime.utcnow().isoformat()
+        today = utcnow_naive().isoformat()
         cap = int(MemoryLifecycle.ACCESS_CAP)
 
         meta_at_cap   = {"importance": 0.5, "created_at": today, "access_count": cap}
@@ -228,7 +229,7 @@ class TestAccessWeight:
         """access_count=1 contributes (1 / ACCESS_CAP) * 0.25 to the score,
         which is strictly less than the full 0.25.
         """
-        today = datetime.utcnow().isoformat()
+        today = utcnow_naive().isoformat()
         cap = MemoryLifecycle.ACCESS_CAP
 
         one_access = lifecycle.calculate_strength({"importance": 0.0, "created_at": today, "access_count": 1})

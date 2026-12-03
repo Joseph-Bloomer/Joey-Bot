@@ -12,6 +12,7 @@ import config
 from app.data.vector_store import VectorStore
 from utils.logger import get_logger
 from utils.math_helpers import exponential_recency
+from utils.time_helpers import utcnow_naive
 
 logger = get_logger()
 
@@ -103,7 +104,7 @@ class MemoryLifecycle:
             return 0.5
         try:
             created = datetime.fromisoformat(created_at)
-            days = max(0, (datetime.utcnow() - created).days)
+            days = max(0, (utcnow_naive() - created).days)
             return exponential_recency(days, self.DECAY_RATE)
         except (ValueError, TypeError):
             return 0.5
@@ -153,7 +154,7 @@ class MemoryLifecycle:
 
         elapsed = (time.perf_counter() - t0) * 1000
         total = strong + medium + weak
-        _last_lifecycle_run = datetime.utcnow().isoformat()
+        _last_lifecycle_run = utcnow_naive().isoformat()
 
         logger.info(
             f"[LIFECYCLE:DECAY] {total} memories processed ({updated} updated) "
@@ -223,7 +224,7 @@ class MemoryLifecycle:
 
         orphan_count = len(weak_memories) - len(clustered_ids)
         elapsed = (time.perf_counter() - t0) * 1000
-        _last_lifecycle_run = datetime.utcnow().isoformat()
+        _last_lifecycle_run = utcnow_naive().isoformat()
 
         logger.info(
             f"[LIFECYCLE:CONSOLIDATE] {len(clusters)} clusters, "
@@ -312,7 +313,7 @@ class MemoryLifecycle:
             float(m["metadata"].get("importance", 0.5)) for m in cluster
         )
         source_ids = [str(m["point_id"]) for m in cluster]
-        now = datetime.utcnow().isoformat()
+        now = utcnow_naive().isoformat()
         metadata = {
             "memory_type": "consolidated",
             "importance": max_importance,
@@ -421,7 +422,7 @@ class MemoryLifecycle:
             self.memory_service.retriever.build_bm25_index()
 
         elapsed = (time.perf_counter() - t0) * 1000
-        _last_lifecycle_run = datetime.utcnow().isoformat()
+        _last_lifecycle_run = utcnow_naive().isoformat()
 
         total_pruned = pruned_consolidated + pruned_unused
         logger.info(

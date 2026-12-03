@@ -5,6 +5,7 @@ from typing import Any
 
 from utils.logger import get_logger
 from utils.math_helpers import exponential_recency
+from utils.time_helpers import utcnow_naive
 
 logger = get_logger()
 
@@ -233,7 +234,7 @@ class HeuristicReranker:
             return None
         try:
             created = datetime.fromisoformat(created_at)
-            delta = datetime.utcnow() - created
+            delta = utcnow_naive() - created
             return max(0, delta.days)
         except (ValueError, TypeError):
             return None

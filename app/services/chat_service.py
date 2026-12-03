@@ -2,7 +2,6 @@
 
 import json
 import re
-from datetime import datetime
 from typing import Any
 
 import config
@@ -11,6 +10,7 @@ from app.models.base import BaseLLM
 from app.prompts import format_rolling_summary_prompt, format_title_summary_prompt
 from app.services.memory_service import MemoryService
 from utils.logger import get_logger
+from utils.time_helpers import utcnow_naive
 
 logger = get_logger()
 
@@ -140,7 +140,7 @@ class ChatService:
             if new_summary:
                 convo.rolling_summary = new_summary.strip()
                 convo.messages_summarized = total_messages - config.MAX_RECENT_MESSAGES
-                convo.last_summary_at = datetime.utcnow()
+                convo.last_summary_at = utcnow_naive()
                 db.session.commit()
 
                 # Trigger semantic fact extraction from summarized messages
