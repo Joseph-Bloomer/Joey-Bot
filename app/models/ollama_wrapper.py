@@ -9,6 +9,9 @@ from litellm import completion, embedding
 
 import config
 from app.models.base import BaseLLM
+from utils.logger import get_logger
+
+logger = get_logger()
 
 
 class OllamaWrapper(BaseLLM):
@@ -68,7 +71,7 @@ class OllamaWrapper(BaseLLM):
             return response.choices[0].message.content
 
         except openai.OpenAIError as e:
-            print(f"Generation error: {e}")
+            logger.warning("Generation error: %s", e)
             if stream:
                 return self._error_generator(str(e))
             return ""
@@ -80,7 +83,7 @@ class OllamaWrapper(BaseLLM):
                 if chunk.choices and chunk.choices[0].delta.content:
                     yield chunk.choices[0].delta.content
         except openai.OpenAIError as e:
-            print(f"Streaming error: {e}")
+            logger.warning("Streaming error: %s", e)
             yield f"[Error: {e}]"
 
     def _error_generator(self, error: str) -> Generator[str]:
@@ -105,7 +108,7 @@ class OllamaWrapper(BaseLLM):
             )
             return response.data[0]["embedding"]
         except (openai.OpenAIError, IndexError, KeyError) as e:
-            print(f"Embedding error: {e}")
+            logger.warning("Embedding error: %s", e)
             return None
 
     def generate_json(self, prompt: str, max_tokens: int = None) -> str | None:
@@ -132,7 +135,7 @@ class OllamaWrapper(BaseLLM):
             response = completion(**kwargs)
             return response.choices[0].message.content
         except openai.OpenAIError as e:
-            print(f"JSON generation error: {e}")
+            logger.warning("JSON generation error: %s", e)
             return None
 
     def list_available_models(self) -> list[dict[str, Any]]:
@@ -150,7 +153,7 @@ class OllamaWrapper(BaseLLM):
             return [m for m in models
                     if not any(p in m['name'].lower() for p in config.EMBEDDING_MODEL_PATTERNS)]
         except (requests.RequestException, KeyError) as e:
-            print(f"Error listing models: {e}")
+            logger.warning("Error listing models: %s", e)
             return []
 
     def unload_current_model(self) -> bool:
@@ -168,7 +171,7 @@ class OllamaWrapper(BaseLLM):
             )
             return True
         except requests.RequestException as e:
-            print(f"Error unloading model: {e}")
+            logger.warning("Error unloading model: %s", e)
             return False
 
     def switch_model(self, model_name: str) -> bool:
