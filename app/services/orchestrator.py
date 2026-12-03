@@ -7,6 +7,7 @@ from typing import Any
 
 import config
 from app.data.database import Conversation
+from app.data.vector_store import VectorStoreError
 from app.models.cloud_wrapper import CloudGenerationError
 from app.prompts import get_mode_prefix
 from app.services.web_search import WebSearchService
@@ -135,7 +136,7 @@ class ChatOrchestrator:
                 "confidence": 0.0,
             }
             ctx["errors"].append({"stage": "CLASSIFY", "error": str(e), "fallback": "SEMANTIC"})
-            logger.warning(f"[CLASSIFY] Error: {e}, defaulting to SEMANTIC")
+            logger.warning(f"[CLASSIFY] Error: {e}, defaulting to SEMANTIC", exc_info=True)
 
         elapsed = (time.perf_counter() - t0) * 1000
         ctx["timings"]["classify"] = elapsed
@@ -200,7 +201,7 @@ class ChatOrchestrator:
             ctx["timings"]["web_search"] = elapsed
             ctx["web_results"] = None
             ctx["errors"].append({"stage": "WEB_SEARCH", "error": str(e), "fallback": "no web results"})
-            logger.warning(f"[WEB_SEARCH] Error: {e} ({elapsed:.1f}ms)")
+            logger.warning(f"[WEB_SEARCH] Error: {e} ({elapsed:.1f}ms)", exc_info=True)
 
     # ------------------------------------------------------------------
     # Stage 2: RETRIEVE
@@ -251,7 +252,7 @@ class ChatOrchestrator:
         except Exception as e:
             ctx["candidates"] = []
             ctx["errors"].append({"stage": "RETRIEVE", "error": str(e), "fallback": "empty candidates"})
-            logger.warning(f"[RETRIEVE] Error: {e}")
+            logger.warning(f"[RETRIEVE] Error: {e}", exc_info=True)
 
         elapsed = (time.perf_counter() - t0) * 1000
         ctx["timings"]["retrieve"] = elapsed
@@ -307,7 +308,7 @@ class ChatOrchestrator:
 
             except Exception as e:
                 ctx["errors"].append({"stage": "SCORE", "error": str(e), "fallback": "passthrough"})
-                logger.warning(f"[SCORE] Reranker error: {e}, falling through to passthrough")
+                logger.warning(f"[SCORE] Reranker error: {e}, falling through to passthrough", exc_info=True)
 
         # Passthrough fallback
         ctx["scored_candidates"] = list(candidates)
@@ -380,7 +381,7 @@ class ChatOrchestrator:
         except Exception as e:
             ctx["assembled_prompt"] = f"User: {ctx['user_message']}\nAssistant:"
             ctx["errors"].append({"stage": "BUILD_CONTEXT", "error": str(e), "fallback": "minimal prompt"})
-            logger.warning(f"[BUILD_CONTEXT] Error: {e}, using minimal prompt")
+            logger.warning(f"[BUILD_CONTEXT] Error: {e}, using minimal prompt", exc_info=True)
 
         elapsed = (time.perf_counter() - t0) * 1000
         ctx["timings"]["build_context"] = elapsed
@@ -415,7 +416,7 @@ class ChatOrchestrator:
         except Exception as e:
             ctx["errors"].append({"stage": "GENERATE", "error": str(e), "fallback": "error event"})
             yield f"data: {json.dumps({'error': str(e)})}\n\n"
-            logger.warning(f"[GENERATE] Error: {e}")
+            logger.warning(f"[GENERATE] Error: {e}", exc_info=True)
 
         elapsed = (time.perf_counter() - t0) * 1000
         ctx["timings"]["generate"] = elapsed
@@ -445,7 +446,7 @@ class ChatOrchestrator:
                                 {"access_count": new_count, "last_accessed": now},
                             )
                             access_updated += 1
-                    except Exception as e:
+                    except VectorStoreError as e:
                         logger.warning(f"[POST_PROCESS] Failed to update access for {candidate['memory_id']}: {e}")
 
             # Extract facts from the new exchange
@@ -455,12 +456,12 @@ class ChatOrchestrator:
                     facts_extracted = self.memory_service.process_semantic_memory(
                         ctx["conversation_id"], exchange_text, []
                     )
-                except Exception as e:
+                except VectorStoreError as e:
                     logger.warning(f"[POST_PROCESS] Fact extraction error: {e}")
 
         except Exception as e:
             ctx["errors"].append({"stage": "POST_PROCESS", "error": str(e), "fallback": "skipped"})
-            logger.warning(f"[POST_PROCESS] Error: {e}")
+            logger.warning(f"[POST_PROCESS] Error: {e}", exc_info=True)
 
         elapsed = (time.perf_counter() - t0) * 1000
         ctx["timings"]["post_process"] = elapsed

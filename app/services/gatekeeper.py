@@ -72,7 +72,7 @@ class MemoryGatekeeper:
             )
             return result
 
-        except Exception as e:
+        except AttributeError as e:  # non-string memory_need in the LLM JSON
             elapsed_ms = (time.time() - start) * 1000
             logger.warning(f"Gatekeeper error ({elapsed_ms:.0f}ms): {e}, using fail-open default")
             return self._default_result()

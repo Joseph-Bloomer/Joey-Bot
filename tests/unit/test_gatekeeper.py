@@ -282,3 +282,52 @@ class TestWebSearchCategory:
             raw = make_json_str(memory_need=category, confidence=0.7, retrieval_keys=[])
             result = gatekeeper._parse_response(raw)
             assert result["memory_need"] == category
+
+
+# ---------------------------------------------------------------------------
+# classify() with malformed LLM output: never raises, always a valid result
+# ---------------------------------------------------------------------------
+
+class _FakeLLM:
+    def __init__(self, raw):
+        self.raw = raw
+
+    def generate_json(self, prompt, max_tokens=None):
+        return self.raw
+
+
+_PROMPTS = {"memory_classification": "{user_message} {recent_context}"}
+
+MALFORMED_CLASSIFIER_OUTPUT = {
+    "missing memory_need": '{"retrieval_keys": [], "confidence": 0.5}',
+    "missing everything": "{}",
+    "null memory_need": '{"memory_need": null, "confidence": 0.5}',
+    "numeric memory_need": '{"memory_need": 7}',
+    "list memory_need": '{"memory_need": ["NONE"]}',
+    "null confidence": '{"memory_need": "NONE", "confidence": null}',
+    "null retrieval_keys": '{"memory_need": "NONE", "retrieval_keys": null}',
+    "unknown label": '{"memory_need": "BANANA", "confidence": 0.9}',
+    "JSON list": '["NONE", "SEMANTIC"]',
+    "JSON list of objects": '[{"memory_need": "NONE"}]',
+    "JSON string": '"NONE"',
+    "JSON number": "42",
+    "invalid JSON": "{memory_need: NONE, confidence: high}",
+    "truncated JSON": '{"memory_need": "NONE", "conf',
+    "nested object": '{"memory_need": {"value": "NONE"}}',
+    "empty string": "",
+    "None": None,
+}
+
+
+@pytest.mark.parametrize("raw", MALFORMED_CLASSIFIER_OUTPUT.values(),
+                         ids=MALFORMED_CLASSIFIER_OUTPUT.keys())
+def test_classify_survives_malformed_output(raw):
+    result = MemoryGatekeeper(_FakeLLM(raw), _PROMPTS).classify("hello")
+    assert result["memory_need"] in MemoryGatekeeper.VALID_CATEGORIES
+    assert isinstance(result["retrieval_keys"], list)
+    assert 0.0 <= result["confidence"] <= 1.0
+
+
+def test_classify_unknown_label_falls_back_to_semantic():
+    result = MemoryGatekeeper(_FakeLLM('{"memory_need": "BANANA"}'), _PROMPTS).classify("hi")
+    assert result["memory_need"] == "SEMANTIC"

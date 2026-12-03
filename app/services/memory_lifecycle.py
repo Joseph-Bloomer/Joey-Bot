@@ -9,7 +9,7 @@ import numpy as np
 from qdrant_client import models as qdrant_models
 
 import config
-from app.data.vector_store import VectorStore
+from app.data.vector_store import VectorStore, VectorStoreError
 from utils.logger import get_logger
 from utils.math_helpers import exponential_recency
 from utils.time_helpers import utcnow_naive
@@ -219,7 +219,7 @@ class MemoryLifecycle:
                     memories_consolidated += len(cluster)
                     for mem in cluster:
                         clustered_ids.add(mem["point_id"])
-            except Exception as e:
+            except VectorStoreError as e:
                 logger.warning(f"[LIFECYCLE:CONSOLIDATE] Cluster merge error: {e}")
 
         orphan_count = len(weak_memories) - len(clustered_ids)

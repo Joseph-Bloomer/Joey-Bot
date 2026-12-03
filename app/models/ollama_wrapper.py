@@ -3,6 +3,7 @@
 from collections.abc import Generator
 from typing import Any
 
+import openai
 import requests
 from litellm import completion, embedding
 
@@ -66,7 +67,7 @@ class OllamaWrapper(BaseLLM):
                 return self._stream_tokens(response)
             return response.choices[0].message.content
 
-        except Exception as e:
+        except openai.OpenAIError as e:
             print(f"Generation error: {e}")
             if stream:
                 return self._error_generator(str(e))
@@ -78,7 +79,7 @@ class OllamaWrapper(BaseLLM):
             for chunk in response:
                 if chunk.choices and chunk.choices[0].delta.content:
                     yield chunk.choices[0].delta.content
-        except Exception as e:
+        except openai.OpenAIError as e:
             print(f"Streaming error: {e}")
             yield f"[Error: {e}]"
 
@@ -103,7 +104,7 @@ class OllamaWrapper(BaseLLM):
                 api_base=self.api_base
             )
             return response.data[0]["embedding"]
-        except Exception as e:
+        except (openai.OpenAIError, IndexError, KeyError) as e:
             print(f"Embedding error: {e}")
             return None
 
@@ -130,7 +131,7 @@ class OllamaWrapper(BaseLLM):
                 kwargs["max_tokens"] = max_tokens
             response = completion(**kwargs)
             return response.choices[0].message.content
-        except Exception as e:
+        except openai.OpenAIError as e:
             print(f"JSON generation error: {e}")
             return None
 
@@ -148,7 +149,7 @@ class OllamaWrapper(BaseLLM):
             # Filter out embedding models
             return [m for m in models
                     if not any(p in m['name'].lower() for p in config.EMBEDDING_MODEL_PATTERNS)]
-        except Exception as e:
+        except (requests.RequestException, KeyError) as e:
             print(f"Error listing models: {e}")
             return []
 
@@ -166,7 +167,7 @@ class OllamaWrapper(BaseLLM):
                 json={"model": model_name, "keep_alive": 0}
             )
             return True
-        except Exception as e:
+        except requests.RequestException as e:
             print(f"Error unloading model: {e}")
             return False
 
@@ -180,13 +181,9 @@ class OllamaWrapper(BaseLLM):
         Returns:
             True if successful, False otherwise
         """
-        try:
-            self.unload_current_model()
-            self.model = f"ollama/{model_name}"
-            return True
-        except Exception as e:
-            print(f"Error switching model: {e}")
-            return False
+        self.unload_current_model()  # never raises: it catches its own errors
+        self.model = f"ollama/{model_name}"
+        return True
 
     def get_current_model(self) -> str:
         """

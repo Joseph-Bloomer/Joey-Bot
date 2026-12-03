@@ -185,7 +185,7 @@ def _run_lifecycle_task(task_name, task_func):
             result = task_func()
             logger.info(f"[SCHEDULER] {task_name} complete: {result}")
         except Exception as e:
-            logger.warning(f"[SCHEDULER] {task_name} error: {e}")
+            logger.warning(f"[SCHEDULER] {task_name} error: {e}", exc_info=True)
 
 if config.LIFECYCLE_ENABLED:
     from apscheduler.schedulers.background import BackgroundScheduler
@@ -251,7 +251,7 @@ def chat():
                 model=data.get('model'),
             )
         except Exception as e:
-            logger.error("Unhandled error in /chat stream: %s", e)
+            logger.error("Unhandled error in /chat stream: %s", e, exc_info=True)
             yield f"data: {json.dumps({'error': str(e)})}\n\n"
         finally:
             _record_pipeline_run(orchestrator)
@@ -452,7 +452,7 @@ def run_memory_lifecycle():
         result = actions[action]()
         return jsonify({'action': action, 'result': result})
     except Exception as e:
-        logger.warning(f"[LIFECYCLE] Manual {action} error: {e}")
+        logger.warning(f"[LIFECYCLE] Manual {action} error: {e}", exc_info=True)
         return jsonify({'error': str(e)}), 500
 
 

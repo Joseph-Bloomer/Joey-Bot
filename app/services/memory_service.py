@@ -6,7 +6,7 @@ import re
 from typing import Any
 
 import config
-from app.data.vector_store import VectorStore
+from app.data.vector_store import VectorStore, VectorStoreError
 from app.models.base import BaseLLM
 from app.prompts import format_fact_extraction_prompt
 from app.services.retrieval import HybridRetriever
@@ -101,8 +101,9 @@ class MemoryService:
             if response:
                 match = re.search(r'\[.*\]', response, re.DOTALL)
                 if match:
-                    return json.loads(match.group())
-        except Exception as e:
+                    # Keep only string facts: anything else would crash store_facts
+                    return [f for f in json.loads(match.group()) if isinstance(f, str)]
+        except json.JSONDecodeError as e:
             logger.warning("Fact extraction error: %s", e)
         return []
 
@@ -214,7 +215,7 @@ class MemoryService:
 
             return '\n'.join(f"- {r['text']}" for r in results)
 
-        except Exception as e:
+        except VectorStoreError as e:
             logger.error("Memory retrieval error: %s", e)
             return ''
 

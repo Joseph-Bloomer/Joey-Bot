@@ -147,7 +147,7 @@ def live_gatekeeper():
         )
         prompts = load_prompts()
         return MemoryGatekeeper(llm, prompts, max_tokens=100, timeout=10.0)
-    except Exception:
+    except (ImportError, OSError):
         pytest.skip("Ollama not available")
 
 
