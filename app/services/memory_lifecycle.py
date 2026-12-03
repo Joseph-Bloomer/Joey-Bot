@@ -6,7 +6,6 @@ from datetime import datetime
 from typing import Any
 
 import numpy as np
-from qdrant_client import models as qdrant_models
 
 import config
 from app.data.vector_store import VectorStore, VectorStoreError
@@ -339,12 +338,8 @@ class MemoryLifecycle:
         # Mark originals as consolidated
         for mem in cluster:
             try:
-                self.store.client.set_payload(
-                    collection_name=self.store.collection_name,
-                    payload={"consolidated": True},
-                    points=[mem["point_id"]],
-                )
-            except Exception as e:
+                self.store.set_payload_by_point_id(mem["point_id"], {"consolidated": True})
+            except VectorStoreError as e:
                 logger.warning(f"[LIFECYCLE:CONSOLIDATE] Failed to mark {mem['point_id']} as consolidated: {e}")
 
         # Rebuild BM25 index to include the new consolidated memory
@@ -409,12 +404,9 @@ class MemoryLifecycle:
         # Execute deletions
         for point_id, text, reason in to_delete:
             try:
-                self.store.client.delete(
-                    collection_name=self.store.collection_name,
-                    points_selector=qdrant_models.PointIdsList(points=[point_id]),
-                )
+                self.store.delete_by_point_id(point_id)
                 logger.info(f"[LIFECYCLE:PRUNE] Deleted ({reason}): {text[:60]}...")
-            except Exception as e:
+            except VectorStoreError as e:
                 logger.warning(f"[LIFECYCLE:PRUNE] Failed to delete {point_id}: {e}")
 
         # Rebuild BM25 index if anything was pruned

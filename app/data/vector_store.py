@@ -182,6 +182,30 @@ class VectorStore:
             logger.error("delete_memory: unexpected error for memory_id='%s': %s", memory_id, e)
             raise VectorStoreError(f"Failed to delete memory '{memory_id}': {e}") from e
 
+    # Point-id variants: the lifecycle scrolls raw Qdrant points, so it has UUID point
+    # ids rather than memory ids. Callers log; these only wrap errors in VectorStoreError.
+
+    def set_payload_by_point_id(self, point_id: str, payload: dict[str, Any]) -> None:
+        """Set payload fields on a point addressed by its Qdrant point id."""
+        try:
+            self.client.set_payload(
+                collection_name=self.collection_name,
+                payload=payload,
+                points=[point_id],
+            )
+        except Exception as e:
+            raise VectorStoreError(f"Failed to set payload on point '{point_id}': {e}") from e
+
+    def delete_by_point_id(self, point_id: str) -> None:
+        """Delete a point addressed by its Qdrant point id."""
+        try:
+            self.client.delete(
+                collection_name=self.collection_name,
+                points_selector=models.PointIdsList(points=[point_id]),
+            )
+        except Exception as e:
+            raise VectorStoreError(f"Failed to delete point '{point_id}': {e}") from e
+
     def get_all(self, where_filter: models.Filter | None = None) -> dict[str, Any]:
         """List all memories, optionally filtered."""
         all_ids = []
