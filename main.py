@@ -572,4 +572,7 @@ def get_memory_stats(conversation_id):
 
 if __name__ == '__main__':
     logger.info(f"Starting Joey-Bot on port {config.PORT}")
-    app.run(debug=config.DEBUG, port=config.PORT)
+    # "stat" reloader: on Windows the default watchdog reloader treats library
+    # files opened by lazy imports in site-packages as changes and restarts the
+    # server mid-request, which the browser reports as "Failed to fetch".
+    app.run(debug=config.DEBUG, port=config.PORT, reloader_type="stat")
