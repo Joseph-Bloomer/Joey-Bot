@@ -1,6 +1,6 @@
 # Joey-Bot
 A Flask chatbot with long-term memory, running locally on Gemma 3 4B via Ollama.
-Optional extras: Gemini 2.5 Flash as a cloud model and Tavily web search.
+Optional extras: Gemini 3.5 Flash as a cloud model and Tavily web search.
 
 ## Features
 - **Local first:** chat runs on `gemma3:4b`; embeddings, memory classification and fact
@@ -8,7 +8,7 @@ Optional extras: Gemini 2.5 Flash as a cloud model and Tavily web search.
 - **Three-tier memory:** recent messages, semantic memories in a local Qdrant store
   (hybrid dense + BM25 search), and a rolling per-conversation summary. Memories decay,
   consolidate and are pruned in the background.
-- **Optional cloud model:** pick Gemini 2.5 Flash from the model dropdown when
+- **Optional cloud model:** pick Gemini 3.5 Flash from the model dropdown when
   `GEMINI_API_KEY` is set. Errors are shown explicitly, never hidden by a silent fallback.
 - **Optional web search:** Off / Auto / On toggle, using Tavily when `TAVILY_API_KEY` is set.
   Results are used for one answer only and never stored.
