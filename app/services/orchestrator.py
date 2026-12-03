@@ -2,15 +2,16 @@
 
 import json
 import time
+from collections.abc import Generator
 from datetime import datetime
-from typing import Dict, Any, List, Optional, Generator
+from typing import Any
 
-from app.prompts import get_mode_prefix
-from app.data.database import Conversation, Message
+import config
+from app.data.database import Conversation
 from app.models.cloud_wrapper import CloudGenerationError
+from app.prompts import get_mode_prefix
 from app.services.web_search import WebSearchService
 from utils.logger import get_logger
-import config
 
 logger = get_logger()
 
@@ -37,11 +38,11 @@ class ChatOrchestrator:
         self.reranker = reranker      # HeuristicReranker instance (or None)
         self.compressor = compressor  # Future placeholder
         self.local_llm = local_llm or chat_service.llm
-        self.model_registry: Dict[str, Any] = model_registry or {}
+        self.model_registry: dict[str, Any] = model_registry or {}
         self.web_search = WebSearchService()
-        self._last_pipeline_ctx: Optional[Dict[str, Any]] = None
+        self._last_pipeline_ctx: dict[str, Any] | None = None
 
-    def _resolve_llm(self, model_name: Optional[str] = None):
+    def _resolve_llm(self, model_name: str | None = None):
         """Look up the LLM instance for a given model display name."""
         if not model_name:
             return self.local_llm
@@ -53,12 +54,12 @@ class ChatOrchestrator:
     def process_message(
         self,
         user_message: str,
-        conversation_id: Optional[int],
-        recent_messages: List[Dict[str, str]],
+        conversation_id: int | None,
+        recent_messages: list[dict[str, str]],
         mode: str = "normal",
         search_mode: str = "auto",
-        model: Optional[str] = None,
-    ) -> Generator[str, None, None]:
+        model: str | None = None,
+    ) -> Generator[str]:
         """
         Run the full pipeline and yield SSE-formatted tokens.
 
@@ -74,7 +75,7 @@ class ChatOrchestrator:
             SSE data strings: {"token": "..."}, {"searching": true},
             {"cloud_error": true, ...}, and {"done": true}.
         """
-        ctx: Dict[str, Any] = {
+        ctx: dict[str, Any] = {
             "user_message": user_message,
             "conversation_id": conversation_id,
             "recent_messages": recent_messages,
@@ -114,7 +115,7 @@ class ChatOrchestrator:
     # Stage 1: CLASSIFY
     # ------------------------------------------------------------------
 
-    def _stage_classify(self, ctx: Dict[str, Any]) -> None:
+    def _stage_classify(self, ctx: dict[str, Any]) -> None:
         t0 = time.perf_counter()
         try:
             if self.gatekeeper and config.GATEKEEPER_ENABLED:
@@ -148,7 +149,7 @@ class ChatOrchestrator:
     # Stage 1.5: WEB_SEARCH
     # ------------------------------------------------------------------
 
-    def _stage_web_search(self, ctx: Dict[str, Any]) -> Generator[str, None, None]:
+    def _stage_web_search(self, ctx: dict[str, Any]) -> Generator[str]:
         """Execute web search if gatekeeper or user toggle requests it."""
         t0 = time.perf_counter()
         search_mode = ctx.get("search_mode", "auto")
@@ -205,7 +206,7 @@ class ChatOrchestrator:
     # Stage 2: RETRIEVE
     # ------------------------------------------------------------------
 
-    def _stage_retrieve(self, ctx: Dict[str, Any]) -> None:
+    def _stage_retrieve(self, ctx: dict[str, Any]) -> None:
         t0 = time.perf_counter()
         memory_need = ctx["classification"].get("memory_need", "SEMANTIC")
 
@@ -260,7 +261,7 @@ class ChatOrchestrator:
     # Stage 3: SCORE (heuristic reranker)
     # ------------------------------------------------------------------
 
-    def _stage_score(self, ctx: Dict[str, Any]) -> None:
+    def _stage_score(self, ctx: dict[str, Any]) -> None:
         t0 = time.perf_counter()
         candidates = ctx["candidates"]
 
@@ -318,7 +319,7 @@ class ChatOrchestrator:
     # Stage 4: BUILD_CONTEXT
     # ------------------------------------------------------------------
 
-    def _stage_build_context(self, ctx: Dict[str, Any]) -> None:
+    def _stage_build_context(self, ctx: dict[str, Any]) -> None:
         t0 = time.perf_counter()
         try:
             # Mode prefix
@@ -389,7 +390,7 @@ class ChatOrchestrator:
     # Stage 5: GENERATE (yields SSE)
     # ------------------------------------------------------------------
 
-    def _stage_generate(self, ctx: Dict[str, Any]) -> Generator[str, None, None]:
+    def _stage_generate(self, ctx: dict[str, Any]) -> Generator[str]:
         t0 = time.perf_counter()
         llm = self._resolve_llm(ctx.get("model"))
         try:
@@ -424,7 +425,7 @@ class ChatOrchestrator:
     # Stage 6: POST_PROCESS (fire-and-forget)
     # ------------------------------------------------------------------
 
-    def _stage_post_process(self, ctx: Dict[str, Any]) -> None:
+    def _stage_post_process(self, ctx: dict[str, Any]) -> None:
         t0 = time.perf_counter()
         access_updated = 0
         facts_extracted = 0
@@ -472,7 +473,7 @@ class ChatOrchestrator:
     # Diagnostics
     # ------------------------------------------------------------------
 
-    def _log_pipeline_summary(self, ctx: Dict[str, Any]) -> None:
+    def _log_pipeline_summary(self, ctx: dict[str, Any]) -> None:
         t = ctx["timings"]
         total = sum(t.values())
         parts = " | ".join(f"{k}={v:.1f}" for k, v in t.items())
@@ -480,7 +481,7 @@ class ChatOrchestrator:
         if ctx["errors"]:
             logger.warning(f"[PIPELINE] Errors: {ctx['errors']}")
 
-    def get_pipeline_metadata(self) -> Optional[Dict[str, Any]]:
+    def get_pipeline_metadata(self) -> dict[str, Any] | None:
         """Return diagnostics from the last pipeline run."""
         if not self._last_pipeline_ctx:
             return None

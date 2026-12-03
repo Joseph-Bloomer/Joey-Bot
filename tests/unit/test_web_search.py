@@ -8,13 +8,12 @@ Run from the project root:
     python -m pytest tests/unit/test_web_search.py -v
 """
 
-from unittest.mock import patch, MagicMock
+from unittest.mock import MagicMock, patch
 
 import pytest
 import requests
 
 from app.services.web_search import WebSearchService
-
 
 # ---------------------------------------------------------------------------
 # Helpers

@@ -3,12 +3,12 @@
 import json
 import re
 import time
-from typing import Dict, Any, List, Optional
+from typing import Any
 
+import config
 from app.models.base import BaseLLM
 from app.prompts import format_memory_classification_prompt
 from utils.logger import get_logger
-import config
 
 logger = get_logger()
 
@@ -26,7 +26,7 @@ class MemoryGatekeeper:
     def __init__(
         self,
         llm: BaseLLM,
-        prompts: Dict[str, Any],
+        prompts: dict[str, Any],
         max_tokens: int = 100,
         timeout: float = 3.0
     ):
@@ -38,8 +38,8 @@ class MemoryGatekeeper:
     def classify(
         self,
         user_message: str,
-        recent_messages: List[Dict[str, str]] = None
-    ) -> Dict[str, Any]:
+        recent_messages: list[dict[str, str]] = None
+    ) -> dict[str, Any]:
         """
         Classify a user message's memory retrieval needs.
 
@@ -77,7 +77,7 @@ class MemoryGatekeeper:
             logger.warning(f"Gatekeeper error ({elapsed_ms:.0f}ms): {e}, using fail-open default")
             return self._default_result()
 
-    def _format_recent(self, messages: List[Dict[str, str]]) -> str:
+    def _format_recent(self, messages: list[dict[str, str]]) -> str:
         """Format recent messages into a context string."""
         if not messages:
             return "(no recent messages)"
@@ -87,7 +87,7 @@ class MemoryGatekeeper:
             lines.append(f"{role}: {msg.get('content', '')}")
         return "\n".join(lines)
 
-    def _parse_response(self, raw_response: str) -> Dict[str, Any]:
+    def _parse_response(self, raw_response: str) -> dict[str, Any]:
         """
         Extract classification JSON from model response.
 
@@ -130,7 +130,7 @@ class MemoryGatekeeper:
             "confidence": confidence
         }
 
-    def _default_result(self) -> Dict[str, Any]:
+    def _default_result(self) -> dict[str, Any]:
         """Fail-open default: assume SEMANTIC needed."""
         return {
             "memory_need": "SEMANTIC",

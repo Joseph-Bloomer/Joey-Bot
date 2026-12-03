@@ -1,6 +1,7 @@
 """SQLAlchemy database models and setup."""
 
 from datetime import datetime
+
 from flask_sqlalchemy import SQLAlchemy
 
 db = SQLAlchemy()
@@ -71,7 +72,8 @@ class ThreadView(db.Model):
 
 def _migrate_token_usage_model_name():
     """Add model_name column to token_usage if it doesn't exist (non-Alembic migration)."""
-    from sqlalchemy import text, inspect as sa_inspect
+    from sqlalchemy import inspect as sa_inspect
+    from sqlalchemy import text
     inspector = sa_inspect(db.engine)
     columns = [col["name"] for col in inspector.get_columns("token_usage")]
     if "model_name" not in columns:

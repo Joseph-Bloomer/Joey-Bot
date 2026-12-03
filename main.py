@@ -3,22 +3,24 @@
 import json
 import os
 from datetime import datetime
-from flask import Flask, render_template, request, jsonify, Response, stream_with_context
+
+from flask import Flask, Response, jsonify, render_template, request, stream_with_context
 from flask_cors import CORS
 from sqlalchemy import func
 
-from app.data.database import db, Conversation, Message, UserProfile, TokenUsage, init_db
-from app.models.ollama_wrapper import OllamaWrapper
+import config
+from app.data.database import Conversation, Message, TokenUsage, UserProfile, db, init_db
 from app.models.cloud_wrapper import CloudWrapper
+from app.models.ollama_wrapper import OllamaWrapper
+from app.prompts import load_prompts
 from app.services.chat_service import ChatService
-from app.services.memory_service import MemoryService
 from app.services.gatekeeper import MemoryGatekeeper
+from app.services.memory_lifecycle import MemoryLifecycle, get_last_lifecycle_run
+from app.services.memory_service import MemoryService
 from app.services.orchestrator import ChatOrchestrator
 from app.services.reranker import HeuristicReranker
-from app.services.memory_lifecycle import MemoryLifecycle, get_last_lifecycle_run
-from app.prompts import load_prompts
-from utils.logger import setup_logging, get_logger, log_token_usage as log_token
-import config
+from utils.logger import get_logger, setup_logging
+from utils.logger import log_token_usage as log_token
 
 # Setup logging
 setup_logging()

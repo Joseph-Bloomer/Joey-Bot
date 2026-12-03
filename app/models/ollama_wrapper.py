@@ -1,10 +1,13 @@
 """Ollama LLM wrapper using LiteLLM for provider abstraction."""
 
-from typing import Generator, Optional, Union, List, Dict, Any
+from collections.abc import Generator
+from typing import Any
+
 import requests
 from litellm import completion, embedding
-from app.models.base import BaseLLM
+
 import config
+from app.models.base import BaseLLM
 
 
 class OllamaWrapper(BaseLLM):
@@ -38,7 +41,7 @@ class OllamaWrapper(BaseLLM):
         prompt: str,
         stream: bool = False,
         temperature: float = 0.7
-    ) -> Union[str, Generator[str, None, None]]:
+    ) -> str | Generator[str]:
         """
         Generate response from prompt using LiteLLM.
 
@@ -69,7 +72,7 @@ class OllamaWrapper(BaseLLM):
                 return self._error_generator(str(e))
             return ""
 
-    def _stream_tokens(self, response) -> Generator[str, None, None]:
+    def _stream_tokens(self, response) -> Generator[str]:
         """Yield tokens from streaming response."""
         try:
             for chunk in response:
@@ -79,11 +82,11 @@ class OllamaWrapper(BaseLLM):
             print(f"Streaming error: {e}")
             yield f"[Error: {e}]"
 
-    def _error_generator(self, error: str) -> Generator[str, None, None]:
+    def _error_generator(self, error: str) -> Generator[str]:
         """Generate error message for streaming mode."""
         yield f"[Error: {error}]"
 
-    def get_embedding(self, text: str) -> Optional[List[float]]:
+    def get_embedding(self, text: str) -> list[float] | None:
         """
         Get embedding vector using LiteLLM.
 
@@ -104,7 +107,7 @@ class OllamaWrapper(BaseLLM):
             print(f"Embedding error: {e}")
             return None
 
-    def generate_json(self, prompt: str, max_tokens: int = None) -> Optional[str]:
+    def generate_json(self, prompt: str, max_tokens: int = None) -> str | None:
         """
         Generate response expecting JSON output (non-streaming).
 
@@ -131,7 +134,7 @@ class OllamaWrapper(BaseLLM):
             print(f"JSON generation error: {e}")
             return None
 
-    def list_available_models(self) -> List[Dict[str, Any]]:
+    def list_available_models(self) -> list[dict[str, Any]]:
         """
         Query Ollama for downloaded models, filter out embedding models.
 

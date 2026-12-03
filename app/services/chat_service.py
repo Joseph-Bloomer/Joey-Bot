@@ -3,17 +3,14 @@
 import json
 import re
 from datetime import datetime
-from typing import Dict, Any, List, Optional
+from typing import Any
 
-from app.models.base import BaseLLM
-from app.services.memory_service import MemoryService
-from app.data.database import db, Conversation, Message, UserProfile
-from app.prompts import (
-    format_rolling_summary_prompt,
-    format_title_summary_prompt
-)
-from utils.logger import get_logger
 import config
+from app.data.database import Conversation, Message, UserProfile, db
+from app.models.base import BaseLLM
+from app.prompts import format_rolling_summary_prompt, format_title_summary_prompt
+from app.services.memory_service import MemoryService
+from utils.logger import get_logger
 
 logger = get_logger()
 
@@ -29,7 +26,7 @@ class ChatService:
         self,
         llm: BaseLLM,
         memory: MemoryService,
-        prompts: Dict[str, Any],
+        prompts: dict[str, Any],
     ):
         self.llm = llm
         self.memory = memory
@@ -167,8 +164,8 @@ class ChatService:
 
     def save_chat_with_metadata(
         self,
-        messages: List[Dict[str, str]]
-    ) -> Dict[str, Any]:
+        messages: list[dict[str, str]]
+    ) -> dict[str, Any]:
         """
         Save conversation with AI-generated title and summary.
 

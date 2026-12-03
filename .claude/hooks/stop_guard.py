@@ -1,5 +1,8 @@
 """When Claude says it's finished, run the unit tests. If they fail, send it back."""
-import json, os, subprocess, sys
+import json
+import os
+import subprocess
+import sys
 
 event = json.load(sys.stdin)
 

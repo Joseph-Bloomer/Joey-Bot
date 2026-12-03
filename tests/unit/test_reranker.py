@@ -16,7 +16,6 @@ import pytest
 
 from app.services.reranker import HeuristicReranker
 
-
 # ---------------------------------------------------------------------------
 # Helper: build a candidate dict
 # ---------------------------------------------------------------------------

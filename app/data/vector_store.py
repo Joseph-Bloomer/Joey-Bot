@@ -1,13 +1,13 @@
 """Qdrant-backed vector store for semantic memory."""
 
 import uuid
-from typing import List, Dict, Any, Optional
+from typing import Any
 
 from qdrant_client import QdrantClient, models
 from qdrant_client.http.exceptions import UnexpectedResponse
 
-from utils.logger import get_logger
 import config
+from utils.logger import get_logger
 
 logger = get_logger(__name__)
 
@@ -27,7 +27,7 @@ class VectorStore:
         self._persist_dir = persist_dir
         self._collection_name = collection_name
         self._vector_size = vector_size
-        self._client: Optional[QdrantClient] = None
+        self._client: QdrantClient | None = None
 
     @property
     def client(self) -> QdrantClient:
@@ -63,8 +63,8 @@ class VectorStore:
         self,
         memory_id: str,
         text: str,
-        embedding: List[float],
-        metadata: Dict[str, Any],
+        embedding: list[float],
+        metadata: dict[str, Any],
     ) -> None:
         """Store a single memory with its embedding and metadata."""
         point_id = self._to_uuid(memory_id)
@@ -83,10 +83,10 @@ class VectorStore:
 
     def search(
         self,
-        query_embedding: List[float],
+        query_embedding: list[float],
         n_results: int = 10,
-        where_filter: Optional[models.Filter] = None,
-    ) -> Dict[str, Any]:
+        where_filter: models.Filter | None = None,
+    ) -> dict[str, Any]:
         """Similarity search. Returns dict with ids, documents, metadatas, scores."""
         try:
             results = self.client.query_points(
@@ -122,7 +122,7 @@ class VectorStore:
             "scores": [scores],
         }
 
-    def get_memory(self, memory_id: str) -> Optional[Dict[str, Any]]:
+    def get_memory(self, memory_id: str) -> dict[str, Any] | None:
         """Retrieve a single memory by ID. Returns None if not found."""
         point_id = self._to_uuid(memory_id)
         try:
@@ -151,7 +151,7 @@ class VectorStore:
             "embedding": point.vector,
         }
 
-    def update_metadata(self, memory_id: str, metadata_updates: Dict[str, Any]) -> None:
+    def update_metadata(self, memory_id: str, metadata_updates: dict[str, Any]) -> None:
         """Update metadata fields on an existing memory."""
         point_id = self._to_uuid(memory_id)
         try:
@@ -182,7 +182,7 @@ class VectorStore:
             logger.error("delete_memory: unexpected error for memory_id='%s': %s", memory_id, e)
             raise VectorStoreError(f"Failed to delete memory '{memory_id}': {e}") from e
 
-    def get_all(self, where_filter: Optional[models.Filter] = None) -> Dict[str, Any]:
+    def get_all(self, where_filter: models.Filter | None = None) -> dict[str, Any]:
         """List all memories, optionally filtered."""
         all_ids = []
         all_documents = []

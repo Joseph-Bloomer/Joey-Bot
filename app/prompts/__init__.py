@@ -1,11 +1,12 @@
 """Prompt templates loader."""
 
 import os
+from typing import Any, Dict
+
 import yaml
-from typing import Dict, Any
 
 
-def load_prompts(templates_file: str = None) -> Dict[str, Any]:
+def load_prompts(templates_file: str = None) -> dict[str, Any]:
     """
     Load prompt templates from YAML file.
 
@@ -26,7 +27,7 @@ def load_prompts(templates_file: str = None) -> Dict[str, Any]:
         return yaml.safe_load(f)
 
 
-def get_mode_prefix(prompts: Dict[str, Any], mode: str) -> str:
+def get_mode_prefix(prompts: dict[str, Any], mode: str) -> str:
     """
     Get the mode prefix for a given mode.
 
@@ -42,13 +43,13 @@ def get_mode_prefix(prompts: Dict[str, Any], mode: str) -> str:
     return prompts.get('modes', {}).get(mode, '')
 
 
-def format_fact_extraction_prompt(prompts: Dict[str, Any], messages_text: str) -> str:
+def format_fact_extraction_prompt(prompts: dict[str, Any], messages_text: str) -> str:
     """Format the fact extraction prompt with messages."""
     return prompts['fact_extraction'].format(messages_text=messages_text)
 
 
 def format_rolling_summary_prompt(
-    prompts: Dict[str, Any],
+    prompts: dict[str, Any],
     existing_summary: str,
     new_messages: str
 ) -> str:
@@ -59,13 +60,13 @@ def format_rolling_summary_prompt(
     )
 
 
-def format_title_summary_prompt(prompts: Dict[str, Any], history: str) -> str:
+def format_title_summary_prompt(prompts: dict[str, Any], history: str) -> str:
     """Format the title/summary generation prompt."""
     return prompts['title_summary'].format(history=history)
 
 
 def format_memory_classification_prompt(
-    prompts: Dict[str, Any],
+    prompts: dict[str, Any],
     user_message: str,
     recent_context: str
 ) -> str:
@@ -77,10 +78,10 @@ def format_memory_classification_prompt(
 
 
 __all__ = [
-    'load_prompts',
-    'get_mode_prefix',
     'format_fact_extraction_prompt',
+    'format_memory_classification_prompt',
     'format_rolling_summary_prompt',
     'format_title_summary_prompt',
-    'format_memory_classification_prompt'
+    'get_mode_prefix',
+    'load_prompts'
 ]

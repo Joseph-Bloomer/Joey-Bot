@@ -3,23 +3,23 @@
 import json
 import time
 from datetime import datetime
-from typing import Dict, Any, List, Optional
+from typing import Any
 
 import numpy as np
 from qdrant_client import models as qdrant_models
 
+import config
 from app.data.vector_store import VectorStore
 from utils.logger import get_logger
 from utils.math_helpers import exponential_recency
-import config
 
 logger = get_logger()
 
 # Module-level timestamp for last lifecycle run
-_last_lifecycle_run: Optional[str] = None
+_last_lifecycle_run: str | None = None
 
 
-def get_last_lifecycle_run() -> Optional[str]:
+def get_last_lifecycle_run() -> str | None:
     return _last_lifecycle_run
 
 
@@ -71,7 +71,7 @@ class MemoryLifecycle:
     # Strength calculation
     # ------------------------------------------------------------------
 
-    def calculate_strength(self, metadata: Dict[str, Any]) -> float:
+    def calculate_strength(self, metadata: dict[str, Any]) -> float:
         """
         Calculate long-term retention strength for a memory.
 
@@ -97,7 +97,7 @@ class MemoryLifecycle:
         )
         return max(0.0, min(1.0, strength))
 
-    def _compute_recency(self, created_at: Optional[str]) -> float:
+    def _compute_recency(self, created_at: str | None) -> float:
         """Exponential recency decay from created_at ISO timestamp."""
         if not created_at:
             return 0.5
@@ -112,7 +112,7 @@ class MemoryLifecycle:
     # Strength decay (every 6 hours)
     # ------------------------------------------------------------------
 
-    def decay_all_strengths(self) -> Dict[str, Any]:
+    def decay_all_strengths(self) -> dict[str, Any]:
         """
         Recalculate and update strength for all active memories.
 
@@ -172,7 +172,7 @@ class MemoryLifecycle:
     # Consolidation (every 24 hours)
     # ------------------------------------------------------------------
 
-    def consolidate(self) -> Dict[str, Any]:
+    def consolidate(self) -> dict[str, Any]:
         """
         Cluster weak, related memories and merge them via LLM.
 
@@ -237,7 +237,7 @@ class MemoryLifecycle:
             "elapsed_ms": round(elapsed, 1),
         }
 
-    def _greedy_cluster(self, memories: List[Dict]) -> List[List[Dict]]:
+    def _greedy_cluster(self, memories: list[dict]) -> list[list[dict]]:
         """
         Greedy clustering by pairwise cosine similarity.
 
@@ -275,7 +275,7 @@ class MemoryLifecycle:
 
         return clusters
 
-    def _merge_cluster(self, cluster: List[Dict]) -> bool:
+    def _merge_cluster(self, cluster: list[dict]) -> bool:
         """
         Merge a cluster of weak memories into a single consolidated memory.
 
@@ -359,7 +359,7 @@ class MemoryLifecycle:
     # Pruning (weekly)
     # ------------------------------------------------------------------
 
-    def prune(self) -> Dict[str, Any]:
+    def prune(self) -> dict[str, Any]:
         """
         Delete very weak or already-consolidated original memories.
 
@@ -440,7 +440,7 @@ class MemoryLifecycle:
     # Full cycle
     # ------------------------------------------------------------------
 
-    def run_full_cycle(self) -> Dict[str, Any]:
+    def run_full_cycle(self) -> dict[str, Any]:
         """Run decay → consolidate → prune in sequence."""
         logger.info("[LIFECYCLE] Starting full cycle")
         decay_stats = self.decay_all_strengths()

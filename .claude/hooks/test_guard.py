@@ -1,5 +1,8 @@
 """After Claude edits a Python file, run that file's unit tests."""
-import json, os, subprocess, sys
+import json
+import os
+import subprocess
+import sys
 from pathlib import Path
 
 event = json.load(sys.stdin)

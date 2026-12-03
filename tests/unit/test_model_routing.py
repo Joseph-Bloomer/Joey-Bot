@@ -13,13 +13,10 @@ Run from the project root:
 """
 
 import json
-from unittest.mock import patch, MagicMock, PropertyMock
+from unittest.mock import MagicMock, patch
 
-import pytest
-
-from app.models.cloud_wrapper import CloudWrapper, CloudGenerationError
+from app.models.cloud_wrapper import CloudGenerationError, CloudWrapper
 from app.services.orchestrator import ChatOrchestrator
-
 
 # ---------------------------------------------------------------------------
 # Helpers

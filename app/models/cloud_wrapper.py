@@ -1,8 +1,9 @@
 """Cloud LLM wrapper for external API providers (Gemini, OpenAI, etc.) via LiteLLM."""
 
-from typing import Generator, Optional, Union, List
+from collections.abc import Generator
 
 from litellm import completion
+
 from app.models.base import BaseLLM
 from utils.logger import get_logger
 
@@ -43,7 +44,7 @@ class CloudWrapper(BaseLLM):
         prompt: str,
         stream: bool = False,
         temperature: float = 0.7,
-    ) -> Union[str, Generator[str, None, None]]:
+    ) -> str | Generator[str]:
         try:
             if stream:
                 return self._stream_tokens(prompt, temperature)
@@ -60,12 +61,12 @@ class CloudWrapper(BaseLLM):
             error_type = self._classify_error(e)
             raise CloudGenerationError(error_type, str(e)) from e
 
-    def get_embedding(self, text: str) -> Optional[List[float]]:
+    def get_embedding(self, text: str) -> list[float] | None:
         raise NotImplementedError(
             "Cloud models do not support embeddings. Use local model."
         )
 
-    def generate_json(self, prompt: str, max_tokens: int = None) -> Optional[str]:
+    def generate_json(self, prompt: str, max_tokens: int = None) -> str | None:
         raise NotImplementedError(
             "Cloud models do not support JSON generation. Use local model."
         )
@@ -76,7 +77,7 @@ class CloudWrapper(BaseLLM):
 
     def _stream_tokens(
         self, prompt: str, temperature: float
-    ) -> Generator[str, None, None]:
+    ) -> Generator[str]:
         try:
             response = completion(
                 model=self.litellm_model,

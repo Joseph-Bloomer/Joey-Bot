@@ -1,17 +1,17 @@
 """Semantic memory service for vector store operations and fact management."""
 
-import json
 import hashlib
+import json
 import re
 from datetime import datetime
-from typing import List, Dict, Any, Optional
+from typing import Any
 
-from app.models.base import BaseLLM
-from app.data.vector_store import VectorStore
-from app.services.retrieval import HybridRetriever
-from app.prompts import format_fact_extraction_prompt
-from utils.logger import get_logger
 import config
+from app.data.vector_store import VectorStore
+from app.models.base import BaseLLM
+from app.prompts import format_fact_extraction_prompt
+from app.services.retrieval import HybridRetriever
+from utils.logger import get_logger
 
 logger = get_logger()
 
@@ -27,7 +27,7 @@ class MemoryService:
     def __init__(
         self,
         llm: BaseLLM,
-        prompts: Dict[str, Any],
+        prompts: dict[str, Any],
         vector_store_path: str = None,
         similarity_threshold: float = None,
         results_count: int = None
@@ -64,9 +64,9 @@ class MemoryService:
     def _build_metadata(
         self,
         conversation_id: int,
-        message_ids: List[int],
+        message_ids: list[int],
         importance: float = 0.5,
-    ) -> Dict[str, Any]:
+    ) -> dict[str, Any]:
         """Build the standard metadata dict for a new memory."""
         now = datetime.utcnow().isoformat()
         return {
@@ -81,7 +81,7 @@ class MemoryService:
             "message_ids": json.dumps(message_ids),
         }
 
-    def _is_duplicate(self, embedding: List[float]) -> bool:
+    def _is_duplicate(self, embedding: list[float]) -> bool:
         """Check if a similar memory already exists via Qdrant search."""
         if self.store.count() == 0:
             return False
@@ -93,7 +93,7 @@ class MemoryService:
             return best_similarity > self.similarity_threshold
         return False
 
-    def extract_semantic_facts(self, messages_text: str) -> List[str]:
+    def extract_semantic_facts(self, messages_text: str) -> list[str]:
         """Extract permanent facts from messages using LLM."""
         prompt = format_fact_extraction_prompt(self.prompts, messages_text)
         try:
@@ -108,9 +108,9 @@ class MemoryService:
 
     def store_facts(
         self,
-        facts: List[str],
+        facts: list[str],
         conversation_id: int,
-        message_ids: List[int]
+        message_ids: list[int]
     ) -> int:
         """Store extracted facts with deduplication."""
         if not facts:
@@ -149,7 +149,7 @@ class MemoryService:
         self,
         conversation_id: int,
         messages_text: str,
-        message_ids: List[int]
+        message_ids: list[int]
     ) -> int:
         """Main entry point: extract and store facts."""
         if not self.enabled:
@@ -163,7 +163,7 @@ class MemoryService:
         self,
         query_text: str,
         n_results: int = None,
-        extra_keywords: List[str] = None,
+        extra_keywords: list[str] = None,
     ) -> str:
         """Retrieve relevant facts using hybrid dense + BM25 search.
 
@@ -218,7 +218,7 @@ class MemoryService:
             logger.error("Memory retrieval error: %s", e)
             return ''
 
-    def get_stats(self) -> Dict[str, Any]:
+    def get_stats(self) -> dict[str, Any]:
         """Get semantic memory statistics from Qdrant."""
         total = self.store.count()
 

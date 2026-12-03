@@ -1,5 +1,7 @@
 """At session start, give Claude a short briefing on the repo state."""
-import subprocess, urllib.request
+import subprocess
+import urllib.request
+
 
 def run(*cmd):
     return subprocess.run(cmd, capture_output=True, text=True).stdout.strip()
