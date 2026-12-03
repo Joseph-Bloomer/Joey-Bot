@@ -45,7 +45,7 @@ class BaseLLM(ABC):
         """
 
     @abstractmethod
-    def generate_json(self, prompt: str, max_tokens: int = None) -> str | None:
+    def generate_json(self, prompt: str, max_tokens: int | None = None) -> str | None:
         """
         Generate response expecting JSON output.
 

@@ -3,7 +3,7 @@
 import json
 import time
 from datetime import datetime
-from typing import Any
+from typing import Any, ClassVar
 
 import numpy as np
 
@@ -34,7 +34,7 @@ class MemoryLifecycle:
     """
 
     # Strength formula weights
-    STRENGTH_WEIGHTS = {
+    STRENGTH_WEIGHTS: ClassVar[dict[str, float]] = {
         "importance": 0.40,
         "recency": 0.35,
         "access": 0.25,

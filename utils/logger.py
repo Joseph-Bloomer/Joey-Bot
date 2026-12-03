@@ -59,7 +59,7 @@ def log_token_usage(
     tokens_output: int,
     tokens_per_second: float,
     duration_ms: int,
-    conversation_id: int = None
+    conversation_id: int | None = None
 ) -> None:
     """
     Log token usage metrics.
@@ -83,7 +83,7 @@ def log_memory_operation(
     logger: logging.Logger,
     operation: str,
     facts_count: int = 0,
-    conversation_id: int = None
+    conversation_id: int | None = None
 ) -> None:
     """
     Log semantic memory operations.

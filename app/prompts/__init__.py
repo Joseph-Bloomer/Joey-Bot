@@ -1,12 +1,12 @@
 """Prompt templates loader."""
 
 import os
-from typing import Any, Dict
+from typing import Any
 
 import yaml
 
 
-def load_prompts(templates_file: str = None) -> dict[str, Any]:
+def load_prompts(templates_file: str | None = None) -> dict[str, Any]:
     """
     Load prompt templates from YAML file.
 

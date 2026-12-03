@@ -3,7 +3,7 @@
 import json
 import re
 import time
-from typing import Any
+from typing import Any, ClassVar
 
 import config
 from app.models.base import BaseLLM
@@ -21,7 +21,7 @@ class MemoryGatekeeper:
     or simple questions that don't benefit from semantic memory context.
     """
 
-    VALID_CATEGORIES = {"NONE", "RECENT", "SEMANTIC", "PROFILE", "MULTI", "WEB_SEARCH"}
+    VALID_CATEGORIES: ClassVar[set[str]] = {"NONE", "RECENT", "SEMANTIC", "PROFILE", "MULTI", "WEB_SEARCH"}
 
     def __init__(
         self,
@@ -38,7 +38,7 @@ class MemoryGatekeeper:
     def classify(
         self,
         user_message: str,
-        recent_messages: list[dict[str, str]] = None
+        recent_messages: list[dict[str, str]] | None = None
     ) -> dict[str, Any]:
         """
         Classify a user message's memory retrieval needs.

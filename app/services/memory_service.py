@@ -28,9 +28,9 @@ class MemoryService:
         self,
         llm: BaseLLM,
         prompts: dict[str, Any],
-        vector_store_path: str = None,
-        similarity_threshold: float = None,
-        results_count: int = None
+        vector_store_path: str | None = None,
+        similarity_threshold: float | None = None,
+        results_count: int | None = None
     ):
         self.llm = llm
         self.prompts = prompts
@@ -163,8 +163,8 @@ class MemoryService:
     def get_relevant_facts(
         self,
         query_text: str,
-        n_results: int = None,
-        extra_keywords: list[str] = None,
+        n_results: int | None = None,
+        extra_keywords: list[str] | None = None,
     ) -> str:
         """Retrieve relevant facts using hybrid dense + BM25 search.
 

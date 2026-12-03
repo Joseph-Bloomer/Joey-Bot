@@ -56,7 +56,7 @@ class HybridRetriever:
         self._index_built = True
         logger.info(f"HybridRetriever: BM25 index built ({len(docs)} documents)")
 
-    def add_to_index(self, memory_id: str, text: str, metadata: dict[str, Any] = None) -> None:
+    def add_to_index(self, memory_id: str, text: str, metadata: dict[str, Any] | None = None) -> None:
         """Add a single memory to the BM25 index by triggering a full rebuild.
 
         BM25Okapi precomputes IDF statistics across the whole corpus, so

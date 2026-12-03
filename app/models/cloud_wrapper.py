@@ -66,7 +66,7 @@ class CloudWrapper(BaseLLM):
             "Cloud models do not support embeddings. Use local model."
         )
 
-    def generate_json(self, prompt: str, max_tokens: int = None) -> str | None:
+    def generate_json(self, prompt: str, max_tokens: int | None = None) -> str | None:
         raise NotImplementedError(
             "Cloud models do not support JSON generation. Use local model."
         )

@@ -111,7 +111,7 @@ class OllamaWrapper(BaseLLM):
             logger.warning("Embedding error: %s", e)
             return None
 
-    def generate_json(self, prompt: str, max_tokens: int = None) -> str | None:
+    def generate_json(self, prompt: str, max_tokens: int | None = None) -> str | None:
         """
         Generate response expecting JSON output (non-streaming).
 
@@ -123,13 +123,13 @@ class OllamaWrapper(BaseLLM):
             Raw response string or None on error
         """
         try:
-            kwargs = dict(
-                model=self.model,
-                messages=[{"role": "user", "content": prompt}],
-                stream=False,
-                temperature=config.JSON_GENERATION_TEMPERATURE,
-                api_base=self.api_base
-            )
+            kwargs = {
+                "model": self.model,
+                "messages": [{"role": "user", "content": prompt}],
+                "stream": False,
+                "temperature": config.JSON_GENERATION_TEMPERATURE,
+                "api_base": self.api_base
+            }
             if max_tokens:
                 kwargs["max_tokens"] = max_tokens
             response = completion(**kwargs)

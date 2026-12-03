@@ -1,7 +1,7 @@
 """Heuristic reranker for scoring retrieval candidates without LLM calls."""
 
 from datetime import datetime
-from typing import Any
+from typing import Any, ClassVar
 
 from utils.logger import get_logger
 from utils.math_helpers import exponential_recency
@@ -24,7 +24,7 @@ class HeuristicReranker:
     """
 
     # Tunable weights — must sum to 1.0
-    WEIGHTS = {
+    WEIGHTS: ClassVar[dict[str, float]] = {
         "retrieval_relevance": 0.45,
         "recency": 0.20,
         "importance": 0.20,
@@ -33,7 +33,7 @@ class HeuristicReranker:
     }
 
     # Bonus scores by memory_type
-    TYPE_BOOSTS = {
+    TYPE_BOOSTS: ClassVar[dict[str, float]] = {
         "procedural": 0.10,
         "preference": 0.05,
     }

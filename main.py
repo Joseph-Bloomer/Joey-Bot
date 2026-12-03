@@ -251,7 +251,8 @@ def chat():
                 model=data.get('model'),
             )
         except Exception as e:
-            logger.error("Unhandled error in /chat stream: %s", e, exc_info=True)
+            # G201 suppressed: keep the existing ERROR message text; exc_info adds the traceback
+            logger.error("Unhandled error in /chat stream: %s", e, exc_info=True)  # noqa: G201
             yield f"data: {json.dumps({'error': str(e)})}\n\n"
         finally:
             _record_pipeline_run(orchestrator)
@@ -289,7 +290,7 @@ def switch_model():
 def available_models():
     """List all models in the registry (local + cloud)."""
     models = []
-    for name, llm_instance in model_registry.items():
+    for name in model_registry:
         is_local = (name == config.LOCAL_MODEL_DISPLAY_NAME)
         models.append({'name': name, 'is_local': is_local})
     return jsonify(models)
