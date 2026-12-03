@@ -3,7 +3,6 @@
 from collections.abc import Generator
 from typing import Any
 
-import openai
 import requests
 from litellm import completion, embedding
 
@@ -70,8 +69,8 @@ class OllamaWrapper(BaseLLM):
                 return self._stream_tokens(response)
             return response.choices[0].message.content
 
-        except openai.OpenAIError as e:
-            logger.warning("Generation error: %s", e)
+        except Exception as e:  # model boundary: callers rely on "never raises"
+            logger.warning("Generation error: %s", e, exc_info=True)
             if stream:
                 return self._error_generator(str(e))
             return ""
@@ -82,8 +81,8 @@ class OllamaWrapper(BaseLLM):
             for chunk in response:
                 if chunk.choices and chunk.choices[0].delta.content:
                     yield chunk.choices[0].delta.content
-        except openai.OpenAIError as e:
-            logger.warning("Streaming error: %s", e)
+        except Exception as e:  # model boundary: callers rely on "never raises"
+            logger.warning("Streaming error: %s", e, exc_info=True)
             yield f"[Error: {e}]"
 
     def _error_generator(self, error: str) -> Generator[str]:
@@ -107,8 +106,8 @@ class OllamaWrapper(BaseLLM):
                 api_base=self.api_base
             )
             return response.data[0]["embedding"]
-        except (openai.OpenAIError, IndexError, KeyError) as e:
-            logger.warning("Embedding error: %s", e)
+        except Exception as e:  # model boundary: callers rely on "never raises"
+            logger.warning("Embedding error: %s", e, exc_info=True)
             return None
 
     def generate_json(self, prompt: str, max_tokens: int | None = None) -> str | None:
@@ -134,8 +133,8 @@ class OllamaWrapper(BaseLLM):
                 kwargs["max_tokens"] = max_tokens
             response = completion(**kwargs)
             return response.choices[0].message.content
-        except openai.OpenAIError as e:
-            logger.warning("JSON generation error: %s", e)
+        except Exception as e:  # model boundary: callers rely on "never raises"
+            logger.warning("JSON generation error: %s", e, exc_info=True)
             return None
 
     def list_available_models(self) -> list[dict[str, Any]]:

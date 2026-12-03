@@ -218,8 +218,8 @@ class MemoryLifecycle:
                     memories_consolidated += len(cluster)
                     for mem in cluster:
                         clustered_ids.add(mem["point_id"])
-            except VectorStoreError as e:
-                logger.warning(f"[LIFECYCLE:CONSOLIDATE] Cluster merge error: {e}")
+            except Exception as e:  # per-cluster: one bad cluster must not stop the run
+                logger.warning(f"[LIFECYCLE:CONSOLIDATE] Cluster merge error: {e}", exc_info=True)
 
         orphan_count = len(weak_memories) - len(clustered_ids)
         elapsed = (time.perf_counter() - t0) * 1000

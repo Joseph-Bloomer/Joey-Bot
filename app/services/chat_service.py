@@ -8,7 +8,6 @@ from sqlalchemy.exc import SQLAlchemyError
 
 import config
 from app.data.database import Conversation, Message, UserProfile, db
-from app.data.vector_store import VectorStoreError
 from app.models.base import BaseLLM
 from app.prompts import format_rolling_summary_prompt, format_title_summary_prompt
 from app.services.memory_service import MemoryService
@@ -156,12 +155,12 @@ class ChatService:
                     )
                     if facts_stored > 0:
                         logger.info("Stored %d semantic facts from conversation %d", facts_stored, conversation_id)
-                except VectorStoreError as e:
-                    logger.warning("Semantic memory extraction error: %s", e)
+                except Exception as e:  # sub-step: the summary is already committed
+                    logger.warning("Semantic memory extraction error: %s", e, exc_info=True)
 
                 return True
-        except SQLAlchemyError as e:
-            logger.error("Auto-summarization error: %s", e)
+        except Exception as e:  # boundary: runs inside POST /message after the save
+            logger.error("Auto-summarization error: %s", e, exc_info=True)  # noqa: G201 - keep message text
 
         return False
 
@@ -225,6 +224,8 @@ class ChatService:
                 'summary': summary
             }
 
-        except (SQLAlchemyError, TypeError) as e:  # DB error, or non-string LLM title
+        # TypeError: a null/non-string LLM title currently fails the whole save instead of
+        # falling back to 'Untitled Chat'. Known bug, tracked separately; not intended.
+        except (SQLAlchemyError, TypeError) as e:
             logger.error("Error saving chat: %s", e)
             return {'error': str(e)}

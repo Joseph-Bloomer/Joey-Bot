@@ -7,7 +7,6 @@ from typing import Any
 
 import config
 from app.data.database import Conversation
-from app.data.vector_store import VectorStoreError
 from app.models.cloud_wrapper import CloudGenerationError
 from app.prompts import get_mode_prefix
 from app.services.web_search import WebSearchService
@@ -446,8 +445,9 @@ class ChatOrchestrator:
                                 {"access_count": new_count, "last_accessed": now},
                             )
                             access_updated += 1
-                    except VectorStoreError as e:
-                        logger.warning(f"[POST_PROCESS] Failed to update access for {candidate['memory_id']}: {e}")
+                    except Exception as e:  # per-item: one bad memory must not stop the rest
+                        logger.warning(f"[POST_PROCESS] Failed to update access for {candidate['memory_id']}: {e}",
+                                       exc_info=True)
 
             # Extract facts from the new exchange
             if ctx["conversation_id"] and ctx["response_text"]:
@@ -456,8 +456,8 @@ class ChatOrchestrator:
                     facts_extracted = self.memory_service.process_semantic_memory(
                         ctx["conversation_id"], exchange_text, []
                     )
-                except VectorStoreError as e:
-                    logger.warning(f"[POST_PROCESS] Fact extraction error: {e}")
+                except Exception as e:  # sub-step: extraction failure must not hide access updates
+                    logger.warning(f"[POST_PROCESS] Fact extraction error: {e}", exc_info=True)
 
         except Exception as e:
             ctx["errors"].append({"stage": "POST_PROCESS", "error": str(e), "fallback": "skipped"})

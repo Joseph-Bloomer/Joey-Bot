@@ -5,7 +5,7 @@ must not raise anything but VectorStoreError, whatever the LLM returns: its call
 (ChatService.auto_summarize, the orchestrator's POST_PROCESS stage) only catch that.
 """
 
-from unittest.mock import MagicMock
+from unittest.mock import MagicMock, patch
 
 import pytest
 
@@ -68,3 +68,17 @@ def test_valid_facts_are_stored():
 def test_string_facts_kept_from_mixed_list():
     facts = _service('["User lives in Leeds", null, 3]').extract_semantic_facts("x")
     assert facts == ["User lives in Leeds"]
+
+
+def test_dropped_non_string_facts_are_logged():
+    with patch("app.services.memory_service.logger") as log:
+        facts = _service('[{"fact": "User lives in Leeds"}, "User has a dog"]') \
+            .extract_semantic_facts("x")
+    assert facts == ["User has a dog"]
+    assert "dropped 1 non-string" in log.warning.call_args.args[0] % log.warning.call_args.args[1:]
+
+
+def test_all_string_facts_log_nothing():
+    with patch("app.services.memory_service.logger") as log:
+        _service('["User lives in Leeds"]').extract_semantic_facts("x")
+    log.warning.assert_not_called()

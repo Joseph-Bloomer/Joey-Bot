@@ -101,10 +101,15 @@ class MemoryService:
             if response:
                 match = re.search(r'\[.*\]', response, re.DOTALL)
                 if match:
+                    parsed = json.loads(match.group())
                     # Keep only string facts: anything else would crash store_facts
-                    return [f for f in json.loads(match.group()) if isinstance(f, str)]
-        except json.JSONDecodeError as e:
-            logger.warning("Fact extraction error: %s", e)
+                    facts = [f for f in parsed if isinstance(f, str)]
+                    if len(facts) < len(parsed):
+                        logger.warning("Fact extraction: dropped %d non-string item(s): %s",
+                                       len(parsed) - len(facts), response[:200])
+                    return facts
+        except Exception as e:  # boundary: documented to return [] on any failure
+            logger.warning("Fact extraction error: %s", e, exc_info=True)
         return []
 
     def store_facts(
