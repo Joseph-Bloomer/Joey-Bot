@@ -1,7 +1,7 @@
 """Abstract base class for LLM providers."""
 
 from abc import ABC, abstractmethod
-from typing import Generator, Optional, Union, List
+from collections.abc import Generator
 
 
 class BaseLLM(ABC):
@@ -18,7 +18,7 @@ class BaseLLM(ABC):
         prompt: str,
         stream: bool = False,
         temperature: float = 0.7
-    ) -> Union[str, Generator[str, None, None]]:
+    ) -> str | Generator[str]:
         """
         Generate response from prompt.
 
@@ -31,10 +31,9 @@ class BaseLLM(ABC):
             If stream=False: Complete response string
             If stream=True: Generator yielding tokens
         """
-        pass
 
     @abstractmethod
-    def get_embedding(self, text: str) -> Optional[List[float]]:
+    def get_embedding(self, text: str) -> list[float] | None:
         """
         Get embedding vector for text.
 
@@ -44,10 +43,9 @@ class BaseLLM(ABC):
         Returns:
             Embedding vector as list of floats, or None on error
         """
-        pass
 
     @abstractmethod
-    def generate_json(self, prompt: str, max_tokens: int = None) -> Optional[str]:
+    def generate_json(self, prompt: str, max_tokens: int | None = None) -> str | None:
         """
         Generate response expecting JSON output.
 
@@ -58,4 +56,3 @@ class BaseLLM(ABC):
         Returns:
             Raw response string (caller should parse JSON), or None on error
         """
-        pass

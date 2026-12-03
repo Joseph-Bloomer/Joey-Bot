@@ -1,6 +1,6 @@
 """Hybrid retrieval combining dense vector search with sparse BM25 keyword search."""
 
-from typing import List, Dict, Any, Optional
+from typing import Any
 
 from rank_bm25 import BM25Okapi
 
@@ -17,10 +17,10 @@ class HybridRetriever:
 
     def __init__(self, vector_store: VectorStore):
         self.store = vector_store
-        self._bm25: Optional[BM25Okapi] = None
-        self._corpus_ids: List[str] = []      # BM25 position -> memory UUID
-        self._corpus_texts: List[str] = []    # BM25 position -> raw text
-        self._corpus_meta: List[Dict] = []    # BM25 position -> metadata
+        self._bm25: BM25Okapi | None = None
+        self._corpus_ids: list[str] = []      # BM25 position -> memory UUID
+        self._corpus_texts: list[str] = []    # BM25 position -> raw text
+        self._corpus_meta: list[dict] = []    # BM25 position -> metadata
         self._index_built = False
 
     # ------------------------------------------------------------------
@@ -56,7 +56,7 @@ class HybridRetriever:
         self._index_built = True
         logger.info(f"HybridRetriever: BM25 index built ({len(docs)} documents)")
 
-    def add_to_index(self, memory_id: str, text: str, metadata: Dict[str, Any] = None) -> None:
+    def add_to_index(self, memory_id: str, text: str, metadata: dict[str, Any] | None = None) -> None:
         """Add a single memory to the BM25 index by triggering a full rebuild.
 
         BM25Okapi precomputes IDF statistics across the whole corpus, so
@@ -73,10 +73,10 @@ class HybridRetriever:
     def search(
         self,
         query_text: str,
-        query_embedding: List[float],
+        query_embedding: list[float],
         n_results: int = 10,
         where_filter=None,
-    ) -> List[Dict[str, Any]]:
+    ) -> list[dict[str, Any]]:
         """Run hybrid search and fuse results with Reciprocal Rank Fusion.
 
         Args:
@@ -109,10 +109,10 @@ class HybridRetriever:
 
     def _dense_search(
         self,
-        query_embedding: List[float],
+        query_embedding: list[float],
         n_results: int = 20,
         where_filter=None,
-    ) -> List[Dict[str, Any]]:
+    ) -> list[dict[str, Any]]:
         """Run vector similarity search via Qdrant."""
         if self.store.count() == 0:
             return []
@@ -135,7 +135,7 @@ class HybridRetriever:
             })
         return results
 
-    def _sparse_search(self, query_text: str, n_results: int = 20) -> List[Dict[str, Any]]:
+    def _sparse_search(self, query_text: str, n_results: int = 20) -> list[dict[str, Any]]:
         """Run BM25 keyword search over the in-memory corpus."""
         if self._bm25 is None or not self._corpus_ids:
             return []
@@ -164,11 +164,11 @@ class HybridRetriever:
 
     def _reciprocal_rank_fusion(
         self,
-        dense_results: List[Dict[str, Any]],
-        sparse_results: List[Dict[str, Any]],
-    ) -> Dict[str, Dict[str, Any]]:
+        dense_results: list[dict[str, Any]],
+        sparse_results: list[dict[str, Any]],
+    ) -> dict[str, dict[str, Any]]:
         """Merge two ranked lists using RRF: score = sum(1 / (k + rank))."""
-        fused: Dict[str, Dict[str, Any]] = {}
+        fused: dict[str, dict[str, Any]] = {}
         k = self.RRF_K
 
         for rank, result in enumerate(dense_results, start=1):
@@ -202,7 +202,7 @@ class HybridRetriever:
         return fused
 
     @staticmethod
-    def _tokenize(text: str) -> List[str]:
+    def _tokenize(text: str) -> list[str]:
         """Simple whitespace tokenization with lowercasing."""
         return text.lower().split()
 
@@ -212,9 +212,9 @@ class HybridRetriever:
 
     def _log_diagnostics(
         self,
-        fused_results: List[Dict[str, Any]],
-        dense_results: List[Dict[str, Any]],
-        sparse_results: List[Dict[str, Any]],
+        fused_results: list[dict[str, Any]],
+        dense_results: list[dict[str, Any]],
+        sparse_results: list[dict[str, Any]],
     ) -> None:
         """Log which retrieval path contributed each result."""
         dense_ids = {r["memory_id"] for r in dense_results}

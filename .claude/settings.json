@@ -21,7 +21,10 @@
         "hooks": [
           { "type": "command",
             "command": "python \"$CLAUDE_PROJECT_DIR/.claude/hooks/test_guard.py\"",
-            "timeout": 120 }
+            "timeout": 120 },
+          { "type": "command",
+            "command": "python \"$CLAUDE_PROJECT_DIR/.claude/hooks/lint_guard.py\"",
+            "timeout": 30 }
         ]
       }
     ],

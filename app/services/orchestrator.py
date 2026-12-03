@@ -2,15 +2,16 @@
 
 import json
 import time
-from datetime import datetime
-from typing import Dict, Any, List, Optional, Generator
+from collections.abc import Generator
+from typing import Any
 
-from app.prompts import get_mode_prefix
-from app.data.database import Conversation, Message
+import config
+from app.data.database import Conversation
 from app.models.cloud_wrapper import CloudGenerationError
+from app.prompts import get_mode_prefix
 from app.services.web_search import WebSearchService
 from utils.logger import get_logger
-import config
+from utils.time_helpers import utcnow_naive
 
 logger = get_logger()
 
@@ -37,11 +38,11 @@ class ChatOrchestrator:
         self.reranker = reranker      # HeuristicReranker instance (or None)
         self.compressor = compressor  # Future placeholder
         self.local_llm = local_llm or chat_service.llm
-        self.model_registry: Dict[str, Any] = model_registry or {}
+        self.model_registry: dict[str, Any] = model_registry or {}
         self.web_search = WebSearchService()
-        self._last_pipeline_ctx: Optional[Dict[str, Any]] = None
+        self._last_pipeline_ctx: dict[str, Any] | None = None
 
-    def _resolve_llm(self, model_name: Optional[str] = None):
+    def _resolve_llm(self, model_name: str | None = None):
         """Look up the LLM instance for a given model display name."""
         if not model_name:
             return self.local_llm
@@ -53,12 +54,12 @@ class ChatOrchestrator:
     def process_message(
         self,
         user_message: str,
-        conversation_id: Optional[int],
-        recent_messages: List[Dict[str, str]],
+        conversation_id: int | None,
+        recent_messages: list[dict[str, str]],
         mode: str = "normal",
         search_mode: str = "auto",
-        model: Optional[str] = None,
-    ) -> Generator[str, None, None]:
+        model: str | None = None,
+    ) -> Generator[str]:
         """
         Run the full pipeline and yield SSE-formatted tokens.
 
@@ -74,7 +75,7 @@ class ChatOrchestrator:
             SSE data strings: {"token": "..."}, {"searching": true},
             {"cloud_error": true, ...}, and {"done": true}.
         """
-        ctx: Dict[str, Any] = {
+        ctx: dict[str, Any] = {
             "user_message": user_message,
             "conversation_id": conversation_id,
             "recent_messages": recent_messages,
@@ -114,7 +115,7 @@ class ChatOrchestrator:
     # Stage 1: CLASSIFY
     # ------------------------------------------------------------------
 
-    def _stage_classify(self, ctx: Dict[str, Any]) -> None:
+    def _stage_classify(self, ctx: dict[str, Any]) -> None:
         t0 = time.perf_counter()
         try:
             if self.gatekeeper and config.GATEKEEPER_ENABLED:
@@ -134,7 +135,7 @@ class ChatOrchestrator:
                 "confidence": 0.0,
             }
             ctx["errors"].append({"stage": "CLASSIFY", "error": str(e), "fallback": "SEMANTIC"})
-            logger.warning(f"[CLASSIFY] Error: {e}, defaulting to SEMANTIC")
+            logger.warning(f"[CLASSIFY] Error: {e}, defaulting to SEMANTIC", exc_info=True)
 
         elapsed = (time.perf_counter() - t0) * 1000
         ctx["timings"]["classify"] = elapsed
@@ -148,7 +149,7 @@ class ChatOrchestrator:
     # Stage 1.5: WEB_SEARCH
     # ------------------------------------------------------------------
 
-    def _stage_web_search(self, ctx: Dict[str, Any]) -> Generator[str, None, None]:
+    def _stage_web_search(self, ctx: dict[str, Any]) -> Generator[str]:
         """Execute web search if gatekeeper or user toggle requests it."""
         t0 = time.perf_counter()
         search_mode = ctx.get("search_mode", "auto")
@@ -199,13 +200,13 @@ class ChatOrchestrator:
             ctx["timings"]["web_search"] = elapsed
             ctx["web_results"] = None
             ctx["errors"].append({"stage": "WEB_SEARCH", "error": str(e), "fallback": "no web results"})
-            logger.warning(f"[WEB_SEARCH] Error: {e} ({elapsed:.1f}ms)")
+            logger.warning(f"[WEB_SEARCH] Error: {e} ({elapsed:.1f}ms)", exc_info=True)
 
     # ------------------------------------------------------------------
     # Stage 2: RETRIEVE
     # ------------------------------------------------------------------
 
-    def _stage_retrieve(self, ctx: Dict[str, Any]) -> None:
+    def _stage_retrieve(self, ctx: dict[str, Any]) -> None:
         t0 = time.perf_counter()
         memory_need = ctx["classification"].get("memory_need", "SEMANTIC")
 
@@ -250,7 +251,7 @@ class ChatOrchestrator:
         except Exception as e:
             ctx["candidates"] = []
             ctx["errors"].append({"stage": "RETRIEVE", "error": str(e), "fallback": "empty candidates"})
-            logger.warning(f"[RETRIEVE] Error: {e}")
+            logger.warning(f"[RETRIEVE] Error: {e}", exc_info=True)
 
         elapsed = (time.perf_counter() - t0) * 1000
         ctx["timings"]["retrieve"] = elapsed
@@ -260,7 +261,7 @@ class ChatOrchestrator:
     # Stage 3: SCORE (heuristic reranker)
     # ------------------------------------------------------------------
 
-    def _stage_score(self, ctx: Dict[str, Any]) -> None:
+    def _stage_score(self, ctx: dict[str, Any]) -> None:
         t0 = time.perf_counter()
         candidates = ctx["candidates"]
 
@@ -306,7 +307,7 @@ class ChatOrchestrator:
 
             except Exception as e:
                 ctx["errors"].append({"stage": "SCORE", "error": str(e), "fallback": "passthrough"})
-                logger.warning(f"[SCORE] Reranker error: {e}, falling through to passthrough")
+                logger.warning(f"[SCORE] Reranker error: {e}, falling through to passthrough", exc_info=True)
 
         # Passthrough fallback
         ctx["scored_candidates"] = list(candidates)
@@ -318,7 +319,7 @@ class ChatOrchestrator:
     # Stage 4: BUILD_CONTEXT
     # ------------------------------------------------------------------
 
-    def _stage_build_context(self, ctx: Dict[str, Any]) -> None:
+    def _stage_build_context(self, ctx: dict[str, Any]) -> None:
         t0 = time.perf_counter()
         try:
             # Mode prefix
@@ -379,7 +380,7 @@ class ChatOrchestrator:
         except Exception as e:
             ctx["assembled_prompt"] = f"User: {ctx['user_message']}\nAssistant:"
             ctx["errors"].append({"stage": "BUILD_CONTEXT", "error": str(e), "fallback": "minimal prompt"})
-            logger.warning(f"[BUILD_CONTEXT] Error: {e}, using minimal prompt")
+            logger.warning(f"[BUILD_CONTEXT] Error: {e}, using minimal prompt", exc_info=True)
 
         elapsed = (time.perf_counter() - t0) * 1000
         ctx["timings"]["build_context"] = elapsed
@@ -389,7 +390,7 @@ class ChatOrchestrator:
     # Stage 5: GENERATE (yields SSE)
     # ------------------------------------------------------------------
 
-    def _stage_generate(self, ctx: Dict[str, Any]) -> Generator[str, None, None]:
+    def _stage_generate(self, ctx: dict[str, Any]) -> Generator[str]:
         t0 = time.perf_counter()
         llm = self._resolve_llm(ctx.get("model"))
         try:
@@ -414,7 +415,7 @@ class ChatOrchestrator:
         except Exception as e:
             ctx["errors"].append({"stage": "GENERATE", "error": str(e), "fallback": "error event"})
             yield f"data: {json.dumps({'error': str(e)})}\n\n"
-            logger.warning(f"[GENERATE] Error: {e}")
+            logger.warning(f"[GENERATE] Error: {e}", exc_info=True)
 
         elapsed = (time.perf_counter() - t0) * 1000
         ctx["timings"]["generate"] = elapsed
@@ -424,7 +425,7 @@ class ChatOrchestrator:
     # Stage 6: POST_PROCESS (fire-and-forget)
     # ------------------------------------------------------------------
 
-    def _stage_post_process(self, ctx: Dict[str, Any]) -> None:
+    def _stage_post_process(self, ctx: dict[str, Any]) -> None:
         t0 = time.perf_counter()
         access_updated = 0
         facts_extracted = 0
@@ -432,7 +433,7 @@ class ChatOrchestrator:
         try:
             # Update access metadata for retrieved memories
             if ctx["scored_candidates"]:
-                now = datetime.utcnow().isoformat()
+                now = utcnow_naive().isoformat()
                 for candidate in ctx["scored_candidates"]:
                     try:
                         existing = self.memory_service.store.get_memory(candidate["memory_id"])
@@ -444,8 +445,9 @@ class ChatOrchestrator:
                                 {"access_count": new_count, "last_accessed": now},
                             )
                             access_updated += 1
-                    except Exception as e:
-                        logger.warning(f"[POST_PROCESS] Failed to update access for {candidate['memory_id']}: {e}")
+                    except Exception as e:  # per-item: one bad memory must not stop the rest
+                        logger.warning(f"[POST_PROCESS] Failed to update access for {candidate['memory_id']}: {e}",
+                                       exc_info=True)
 
             # Extract facts from the new exchange
             if ctx["conversation_id"] and ctx["response_text"]:
@@ -454,12 +456,12 @@ class ChatOrchestrator:
                     facts_extracted = self.memory_service.process_semantic_memory(
                         ctx["conversation_id"], exchange_text, []
                     )
-                except Exception as e:
-                    logger.warning(f"[POST_PROCESS] Fact extraction error: {e}")
+                except Exception as e:  # sub-step: extraction failure must not hide access updates
+                    logger.warning(f"[POST_PROCESS] Fact extraction error: {e}", exc_info=True)
 
         except Exception as e:
             ctx["errors"].append({"stage": "POST_PROCESS", "error": str(e), "fallback": "skipped"})
-            logger.warning(f"[POST_PROCESS] Error: {e}")
+            logger.warning(f"[POST_PROCESS] Error: {e}", exc_info=True)
 
         elapsed = (time.perf_counter() - t0) * 1000
         ctx["timings"]["post_process"] = elapsed
@@ -472,7 +474,7 @@ class ChatOrchestrator:
     # Diagnostics
     # ------------------------------------------------------------------
 
-    def _log_pipeline_summary(self, ctx: Dict[str, Any]) -> None:
+    def _log_pipeline_summary(self, ctx: dict[str, Any]) -> None:
         t = ctx["timings"]
         total = sum(t.values())
         parts = " | ".join(f"{k}={v:.1f}" for k, v in t.items())
@@ -480,7 +482,7 @@ class ChatOrchestrator:
         if ctx["errors"]:
             logger.warning(f"[PIPELINE] Errors: {ctx['errors']}")
 
-    def get_pipeline_metadata(self) -> Optional[Dict[str, Any]]:
+    def get_pipeline_metadata(self) -> dict[str, Any] | None:
         """Return diagnostics from the last pipeline run."""
         if not self._last_pipeline_ctx:
             return None

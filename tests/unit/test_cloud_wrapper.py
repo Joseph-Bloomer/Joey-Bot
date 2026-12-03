@@ -8,12 +8,11 @@ Run from the project root:
     python -m pytest tests/unit/test_cloud_wrapper.py -v
 """
 
-from unittest.mock import patch, MagicMock
+from unittest.mock import MagicMock, patch
 
 import pytest
 
-from app.models.cloud_wrapper import CloudWrapper, CloudGenerationError
-
+from app.models.cloud_wrapper import CloudGenerationError, CloudWrapper
 
 # ---------------------------------------------------------------------------
 # Fixtures

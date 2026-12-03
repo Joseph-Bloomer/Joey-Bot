@@ -2,18 +2,17 @@
 
 import json
 import re
-from datetime import datetime
-from typing import Dict, Any, List, Optional
+from typing import Any
 
-from app.models.base import BaseLLM
-from app.services.memory_service import MemoryService
-from app.data.database import db, Conversation, Message, UserProfile
-from app.prompts import (
-    format_rolling_summary_prompt,
-    format_title_summary_prompt
-)
-from utils.logger import get_logger
+from sqlalchemy.exc import SQLAlchemyError
+
 import config
+from app.data.database import Conversation, Message, UserProfile, db
+from app.models.base import BaseLLM
+from app.prompts import format_rolling_summary_prompt, format_title_summary_prompt
+from app.services.memory_service import MemoryService
+from utils.logger import get_logger
+from utils.time_helpers import utcnow_naive
 
 logger = get_logger()
 
@@ -29,7 +28,7 @@ class ChatService:
         self,
         llm: BaseLLM,
         memory: MemoryService,
-        prompts: Dict[str, Any],
+        prompts: dict[str, Any],
     ):
         self.llm = llm
         self.memory = memory
@@ -143,7 +142,7 @@ class ChatService:
             if new_summary:
                 convo.rolling_summary = new_summary.strip()
                 convo.messages_summarized = total_messages - config.MAX_RECENT_MESSAGES
-                convo.last_summary_at = datetime.utcnow()
+                convo.last_summary_at = utcnow_naive()
                 db.session.commit()
 
                 # Trigger semantic fact extraction from summarized messages
@@ -156,19 +155,21 @@ class ChatService:
                     )
                     if facts_stored > 0:
                         logger.info("Stored %d semantic facts from conversation %d", facts_stored, conversation_id)
-                except Exception as e:
-                    logger.warning("Semantic memory extraction error: %s", e)
+                except Exception as e:  # sub-step: the summary is already committed
+                    logger.warning("Semantic memory extraction error: %s", e, exc_info=True)
 
                 return True
-        except Exception as e:
-            logger.error("Auto-summarization error: %s", e)
+        except Exception as e:  # boundary: runs inside POST /message after the save
+            logger.error("Auto-summarization error: %s", e, exc_info=True)  # noqa: G201 - keep message text
+            # A failed commit leaves the session unusable; the caller still reads from it
+            db.session.rollback()
 
         return False
 
     def save_chat_with_metadata(
         self,
-        messages: List[Dict[str, str]]
-    ) -> Dict[str, Any]:
+        messages: list[dict[str, str]]
+    ) -> dict[str, Any]:
         """
         Save conversation with AI-generated title and summary.
 
@@ -225,6 +226,8 @@ class ChatService:
                 'summary': summary
             }
 
-        except Exception as e:
+        # TypeError: a null/non-string LLM title currently fails the whole save instead of
+        # falling back to 'Untitled Chat'. Known bug, tracked separately; not intended.
+        except (SQLAlchemyError, TypeError) as e:
             logger.error("Error saving chat: %s", e)
             return {'error': str(e)}

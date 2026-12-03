@@ -4,12 +4,12 @@ Requires Ollama running with gemma3:4b model.
 Run: python -m pytest tests/test_gatekeeper.py -v
 """
 
-import pytest
 from unittest.mock import MagicMock
 
-from app.services.gatekeeper import MemoryGatekeeper
-from app.prompts import load_prompts
+import pytest
 
+from app.prompts import load_prompts
+from app.services.gatekeeper import MemoryGatekeeper
 
 # ============================================================================
 # Unit tests (no LLM required)
@@ -147,7 +147,7 @@ def live_gatekeeper():
         )
         prompts = load_prompts()
         return MemoryGatekeeper(llm, prompts, max_tokens=100, timeout=10.0)
-    except Exception:
+    except (ImportError, OSError):
         pytest.skip("Ollama not available")
 
 

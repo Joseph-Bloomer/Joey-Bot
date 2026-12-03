@@ -1,4 +1,12 @@
 # Data package
-from app.data.database import db, Conversation, Message, MemoryMarker, UserProfile, TokenUsage, ThreadView
+from app.data.database import (
+    Conversation,
+    MemoryMarker,
+    Message,
+    ThreadView,
+    TokenUsage,
+    UserProfile,
+    db,
+)
 
-__all__ = ['db', 'Conversation', 'Message', 'MemoryMarker', 'UserProfile', 'TokenUsage', 'ThreadView']
+__all__ = ['Conversation', 'MemoryMarker', 'Message', 'ThreadView', 'TokenUsage', 'UserProfile', 'db']

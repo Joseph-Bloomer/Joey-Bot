@@ -15,7 +15,10 @@ Accepted over-blocking: text that merely mentions a dangerous command (echo, gre
 --body/--title arguments) is blocked when the tree is dirty. Commit messages
 (-m/--message, quoted here-documents, here-strings) are treated as data.
 """
-import json, re, subprocess, sys
+import json
+import re
+import subprocess
+import sys
 
 # --- Cleanup: remove only text that is certainly data ------------------------------
 
@@ -28,10 +31,10 @@ SUBSTITUTION = re.compile(r"\$\(|`")
 # A heredoc: opening line (kept, it is a command), body (data unless run), terminator.
 HEREDOC = re.compile(
     r"^(?P<opening>[^\n]*?)<<-?[ \t]*(?P<quote>['\"]?)(?P<word>\w+)(?P=quote)(?P<rest>[^\n]*)\n"
-    r"(?P<body>.*?)^[ \t]*(?P=word)[ \t]*$", re.S | re.M)
+    r"(?P<body>.*?)^[ \t]*(?P=word)[ \t]*$", re.DOTALL | re.MULTILINE)
 
 # PowerShell here-strings: @'...'@ is literal, @"..."@ expands $(...); either may be piped on.
-HERE_STRING = re.compile(r"@(?P<quote>['\"])\n?(?P<body>.*?)(?P=quote)@(?P<after>[^\n]*)", re.S)
+HERE_STRING = re.compile(r"@(?P<quote>['\"])\n?(?P<body>.*?)(?P=quote)@(?P<after>[^\n]*)", re.DOTALL)
 
 # The quoted argument of a commit message flag (-m, -am, --message): data unless it substitutes.
 MESSAGE_ARG = re.compile(r"(?<!\S)(?P<flag>-[a-z]*m|--message)(?P<sep>\s+|=)"
@@ -156,7 +159,7 @@ def main():
 
     try:
         status = subprocess.run(["git", "status", "--porcelain"], capture_output=True,
-                                text=True, cwd=event.get("cwd") or None)
+                                text=True, check=False, cwd=event.get("cwd") or None)
     except OSError as exc:
         return block(f"couldn't run git status ({exc}); blocking to be safe.")
     if status.returncode != 0:

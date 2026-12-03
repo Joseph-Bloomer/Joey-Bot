@@ -1,6 +1,7 @@
 """Centralized configuration for Joey-Bot."""
 
 import os
+
 from dotenv import load_dotenv
 
 load_dotenv()  # Load .env file if it exists

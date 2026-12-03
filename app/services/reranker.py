@@ -1,10 +1,11 @@
 """Heuristic reranker for scoring retrieval candidates without LLM calls."""
 
 from datetime import datetime
-from typing import Dict, Any, List, Optional
+from typing import Any, ClassVar
 
 from utils.logger import get_logger
 from utils.math_helpers import exponential_recency
+from utils.time_helpers import utcnow_naive
 
 logger = get_logger()
 
@@ -23,7 +24,7 @@ class HeuristicReranker:
     """
 
     # Tunable weights — must sum to 1.0
-    WEIGHTS = {
+    WEIGHTS: ClassVar[dict[str, float]] = {
         "retrieval_relevance": 0.45,
         "recency": 0.20,
         "importance": 0.20,
@@ -32,7 +33,7 @@ class HeuristicReranker:
     }
 
     # Bonus scores by memory_type
-    TYPE_BOOSTS = {
+    TYPE_BOOSTS: ClassVar[dict[str, float]] = {
         "procedural": 0.10,
         "preference": 0.05,
     }
@@ -44,7 +45,7 @@ class HeuristicReranker:
     # Usage signal caps at this many accesses
     USAGE_CAP = 5.0
 
-    def score(self, candidate: Dict[str, Any], query_context: Dict[str, Any]) -> float:
+    def score(self, candidate: dict[str, Any], query_context: dict[str, Any]) -> float:
         """
         Compute composite score for a single candidate.
 
@@ -96,10 +97,10 @@ class HeuristicReranker:
 
     def rerank(
         self,
-        candidates: List[Dict[str, Any]],
-        query_context: Dict[str, Any],
+        candidates: list[dict[str, Any]],
+        query_context: dict[str, Any],
         top_k: int = 5,
-    ) -> List[Dict[str, Any]]:
+    ) -> list[dict[str, Any]]:
         """
         Score, sort, and trim candidates.
 
@@ -159,7 +160,7 @@ class HeuristicReranker:
         scored.sort(key=lambda c: c["rerank_score"], reverse=True)
         return scored[:top_k]
 
-    def explain(self, candidate: Dict[str, Any]) -> str:
+    def explain(self, candidate: dict[str, Any]) -> str:
         """
         Return a human-readable explanation of a candidate's score.
 
@@ -219,7 +220,7 @@ class HeuristicReranker:
     # Internal helpers
     # ------------------------------------------------------------------
 
-    def _compute_recency(self, created_at: Optional[str]) -> float:
+    def _compute_recency(self, created_at: str | None) -> float:
         """Compute recency boost from created_at ISO timestamp."""
         days = self._days_old(created_at)
         if days is None:
@@ -227,13 +228,13 @@ class HeuristicReranker:
         return exponential_recency(days, self.RECENCY_DECAY)
 
     @staticmethod
-    def _days_old(created_at: Optional[str]) -> Optional[int]:
+    def _days_old(created_at: str | None) -> int | None:
         """Parse created_at and return days since creation, or None."""
         if not created_at:
             return None
         try:
             created = datetime.fromisoformat(created_at)
-            delta = datetime.utcnow() - created
+            delta = utcnow_naive() - created
             return max(0, delta.days)
         except (ValueError, TypeError):
             return None

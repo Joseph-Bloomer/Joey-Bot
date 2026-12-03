@@ -3,23 +3,23 @@
 import json
 import time
 from datetime import datetime
-from typing import Dict, Any, List, Optional
+from typing import Any, ClassVar
 
 import numpy as np
-from qdrant_client import models as qdrant_models
 
-from app.data.vector_store import VectorStore
+import config
+from app.data.vector_store import VectorStore, VectorStoreError
 from utils.logger import get_logger
 from utils.math_helpers import exponential_recency
-import config
+from utils.time_helpers import utcnow_naive
 
 logger = get_logger()
 
 # Module-level timestamp for last lifecycle run
-_last_lifecycle_run: Optional[str] = None
+_last_lifecycle_run: str | None = None
 
 
-def get_last_lifecycle_run() -> Optional[str]:
+def get_last_lifecycle_run() -> str | None:
     return _last_lifecycle_run
 
 
@@ -34,7 +34,7 @@ class MemoryLifecycle:
     """
 
     # Strength formula weights
-    STRENGTH_WEIGHTS = {
+    STRENGTH_WEIGHTS: ClassVar[dict[str, float]] = {
         "importance": 0.40,
         "recency": 0.35,
         "access": 0.25,
@@ -71,7 +71,7 @@ class MemoryLifecycle:
     # Strength calculation
     # ------------------------------------------------------------------
 
-    def calculate_strength(self, metadata: Dict[str, Any]) -> float:
+    def calculate_strength(self, metadata: dict[str, Any]) -> float:
         """
         Calculate long-term retention strength for a memory.
 
@@ -97,13 +97,13 @@ class MemoryLifecycle:
         )
         return max(0.0, min(1.0, strength))
 
-    def _compute_recency(self, created_at: Optional[str]) -> float:
+    def _compute_recency(self, created_at: str | None) -> float:
         """Exponential recency decay from created_at ISO timestamp."""
         if not created_at:
             return 0.5
         try:
             created = datetime.fromisoformat(created_at)
-            days = max(0, (datetime.utcnow() - created).days)
+            days = max(0, (utcnow_naive() - created).days)
             return exponential_recency(days, self.DECAY_RATE)
         except (ValueError, TypeError):
             return 0.5
@@ -112,7 +112,7 @@ class MemoryLifecycle:
     # Strength decay (every 6 hours)
     # ------------------------------------------------------------------
 
-    def decay_all_strengths(self) -> Dict[str, Any]:
+    def decay_all_strengths(self) -> dict[str, Any]:
         """
         Recalculate and update strength for all active memories.
 
@@ -153,7 +153,7 @@ class MemoryLifecycle:
 
         elapsed = (time.perf_counter() - t0) * 1000
         total = strong + medium + weak
-        _last_lifecycle_run = datetime.utcnow().isoformat()
+        _last_lifecycle_run = utcnow_naive().isoformat()
 
         logger.info(
             f"[LIFECYCLE:DECAY] {total} memories processed ({updated} updated) "
@@ -172,7 +172,7 @@ class MemoryLifecycle:
     # Consolidation (every 24 hours)
     # ------------------------------------------------------------------
 
-    def consolidate(self) -> Dict[str, Any]:
+    def consolidate(self) -> dict[str, Any]:
         """
         Cluster weak, related memories and merge them via LLM.
 
@@ -218,12 +218,12 @@ class MemoryLifecycle:
                     memories_consolidated += len(cluster)
                     for mem in cluster:
                         clustered_ids.add(mem["point_id"])
-            except Exception as e:
-                logger.warning(f"[LIFECYCLE:CONSOLIDATE] Cluster merge error: {e}")
+            except Exception as e:  # per-cluster: one bad cluster must not stop the run
+                logger.warning(f"[LIFECYCLE:CONSOLIDATE] Cluster merge error: {e}", exc_info=True)
 
         orphan_count = len(weak_memories) - len(clustered_ids)
         elapsed = (time.perf_counter() - t0) * 1000
-        _last_lifecycle_run = datetime.utcnow().isoformat()
+        _last_lifecycle_run = utcnow_naive().isoformat()
 
         logger.info(
             f"[LIFECYCLE:CONSOLIDATE] {len(clusters)} clusters, "
@@ -237,7 +237,7 @@ class MemoryLifecycle:
             "elapsed_ms": round(elapsed, 1),
         }
 
-    def _greedy_cluster(self, memories: List[Dict]) -> List[List[Dict]]:
+    def _greedy_cluster(self, memories: list[dict]) -> list[list[dict]]:
         """
         Greedy clustering by pairwise cosine similarity.
 
@@ -275,7 +275,7 @@ class MemoryLifecycle:
 
         return clusters
 
-    def _merge_cluster(self, cluster: List[Dict]) -> bool:
+    def _merge_cluster(self, cluster: list[dict]) -> bool:
         """
         Merge a cluster of weak memories into a single consolidated memory.
 
@@ -312,7 +312,7 @@ class MemoryLifecycle:
             float(m["metadata"].get("importance", 0.5)) for m in cluster
         )
         source_ids = [str(m["point_id"]) for m in cluster]
-        now = datetime.utcnow().isoformat()
+        now = utcnow_naive().isoformat()
         metadata = {
             "memory_type": "consolidated",
             "importance": max_importance,
@@ -338,12 +338,8 @@ class MemoryLifecycle:
         # Mark originals as consolidated
         for mem in cluster:
             try:
-                self.store.client.set_payload(
-                    collection_name=self.store.collection_name,
-                    payload={"consolidated": True},
-                    points=[mem["point_id"]],
-                )
-            except Exception as e:
+                self.store.set_payload_by_point_id(mem["point_id"], {"consolidated": True})
+            except VectorStoreError as e:
                 logger.warning(f"[LIFECYCLE:CONSOLIDATE] Failed to mark {mem['point_id']} as consolidated: {e}")
 
         # Rebuild BM25 index to include the new consolidated memory
@@ -359,7 +355,7 @@ class MemoryLifecycle:
     # Pruning (weekly)
     # ------------------------------------------------------------------
 
-    def prune(self) -> Dict[str, Any]:
+    def prune(self) -> dict[str, Any]:
         """
         Delete very weak or already-consolidated original memories.
 
@@ -408,12 +404,9 @@ class MemoryLifecycle:
         # Execute deletions
         for point_id, text, reason in to_delete:
             try:
-                self.store.client.delete(
-                    collection_name=self.store.collection_name,
-                    points_selector=qdrant_models.PointIdsList(points=[point_id]),
-                )
+                self.store.delete_by_point_id(point_id)
                 logger.info(f"[LIFECYCLE:PRUNE] Deleted ({reason}): {text[:60]}...")
-            except Exception as e:
+            except VectorStoreError as e:
                 logger.warning(f"[LIFECYCLE:PRUNE] Failed to delete {point_id}: {e}")
 
         # Rebuild BM25 index if anything was pruned
@@ -421,7 +414,7 @@ class MemoryLifecycle:
             self.memory_service.retriever.build_bm25_index()
 
         elapsed = (time.perf_counter() - t0) * 1000
-        _last_lifecycle_run = datetime.utcnow().isoformat()
+        _last_lifecycle_run = utcnow_naive().isoformat()
 
         total_pruned = pruned_consolidated + pruned_unused
         logger.info(
@@ -440,7 +433,7 @@ class MemoryLifecycle:
     # Full cycle
     # ------------------------------------------------------------------
 
-    def run_full_cycle(self) -> Dict[str, Any]:
+    def run_full_cycle(self) -> dict[str, Any]:
         """Run decay → consolidate → prune in sequence."""
         logger.info("[LIFECYCLE] Starting full cycle")
         decay_stats = self.decay_all_strengths()

@@ -2,23 +2,25 @@
 
 import json
 import os
-from datetime import datetime
-from flask import Flask, render_template, request, jsonify, Response, stream_with_context
+
+from flask import Flask, Response, jsonify, render_template, request, stream_with_context
 from flask_cors import CORS
 from sqlalchemy import func
 
-from app.data.database import db, Conversation, Message, UserProfile, TokenUsage, init_db
-from app.models.ollama_wrapper import OllamaWrapper
+import config
+from app.data.database import Conversation, Message, TokenUsage, UserProfile, db, init_db
 from app.models.cloud_wrapper import CloudWrapper
+from app.models.ollama_wrapper import OllamaWrapper
+from app.prompts import load_prompts
 from app.services.chat_service import ChatService
-from app.services.memory_service import MemoryService
 from app.services.gatekeeper import MemoryGatekeeper
+from app.services.memory_lifecycle import MemoryLifecycle, get_last_lifecycle_run
+from app.services.memory_service import MemoryService
 from app.services.orchestrator import ChatOrchestrator
 from app.services.reranker import HeuristicReranker
-from app.services.memory_lifecycle import MemoryLifecycle, get_last_lifecycle_run
-from app.prompts import load_prompts
-from utils.logger import setup_logging, get_logger, log_token_usage as log_token
-import config
+from utils.logger import get_logger, setup_logging
+from utils.logger import log_token_usage as log_token
+from utils.time_helpers import utcnow_naive
 
 # Setup logging
 setup_logging()
@@ -152,7 +154,7 @@ def _record_pipeline_run(orch):
         stages["post_process"]["detail"] = "completed"
 
     run = {
-        "timestamp": datetime.utcnow().isoformat() + "Z",
+        "timestamp": utcnow_naive().isoformat() + "Z",
         "user_message": (ctx.get("user_message", "") or "")[:120],
         "classification": {
             "memory_need": memory_need,
@@ -183,7 +185,7 @@ def _run_lifecycle_task(task_name, task_func):
             result = task_func()
             logger.info(f"[SCHEDULER] {task_name} complete: {result}")
         except Exception as e:
-            logger.warning(f"[SCHEDULER] {task_name} error: {e}")
+            logger.warning(f"[SCHEDULER] {task_name} error: {e}", exc_info=True)
 
 if config.LIFECYCLE_ENABLED:
     from apscheduler.schedulers.background import BackgroundScheduler
@@ -249,7 +251,8 @@ def chat():
                 model=data.get('model'),
             )
         except Exception as e:
-            logger.error("Unhandled error in /chat stream: %s", e)
+            # G201 suppressed: keep the existing ERROR message text; exc_info adds the traceback
+            logger.error("Unhandled error in /chat stream: %s", e, exc_info=True)  # noqa: G201
             yield f"data: {json.dumps({'error': str(e)})}\n\n"
         finally:
             _record_pipeline_run(orchestrator)
@@ -287,7 +290,7 @@ def switch_model():
 def available_models():
     """List all models in the registry (local + cloud)."""
     models = []
-    for name, llm_instance in model_registry.items():
+    for name in model_registry:
         is_local = (name == config.LOCAL_MODEL_DISPLAY_NAME)
         models.append({'name': name, 'is_local': is_local})
     return jsonify(models)
@@ -312,7 +315,7 @@ def save_user_profile():
         db.session.add(profile)
     profile.name = data.get('name', '')[:100]  # Limit name length
     profile.details = data.get('details', '')
-    profile.updated_at = datetime.utcnow()
+    profile.updated_at = utcnow_naive()
     db.session.commit()
     return jsonify({'success': True})
 
@@ -450,7 +453,7 @@ def run_memory_lifecycle():
         result = actions[action]()
         return jsonify({'action': action, 'result': result})
     except Exception as e:
-        logger.warning(f"[LIFECYCLE] Manual {action} error: {e}")
+        logger.warning(f"[LIFECYCLE] Manual {action} error: {e}", exc_info=True)
         return jsonify({'error': str(e)}), 500
 
 
@@ -532,7 +535,7 @@ def save_message():
     # Update conversation's last_updated
     convo = Conversation.query.get(conversation_id)
     if convo:
-        convo.last_updated = datetime.utcnow()
+        convo.last_updated = utcnow_naive()
 
     msg = Message(
         conversation_id=conversation_id,

@@ -1,0 +1,4 @@
+# Ruff config. Lint rules are ruff's defaults (E4, E7, E9, F); no [lint] select here.
+# line-length matches the existing code (~100 cols); it only affects E501 / ruff format.
+line-length = 100
+target-version = "py314"

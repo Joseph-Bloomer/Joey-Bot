@@ -1,5 +1,8 @@
 """After Claude edits a Python file, run that file's unit tests."""
-import json, os, subprocess, sys
+import json
+import os
+import subprocess
+import sys
 from pathlib import Path
 
 event = json.load(sys.stdin)
@@ -18,7 +21,7 @@ if not test_file.exists():
 try:
     result = subprocess.run(
         [sys.executable, "-m", "pytest", str(test_file), "-x", "-q", "--no-header"],
-        cwd=project, capture_output=True, text=True, timeout=90)
+        cwd=project, capture_output=True, text=True, check=False, timeout=90)
 except subprocess.TimeoutExpired:
     sys.exit(0)                                   # don't block on a hung test run
 

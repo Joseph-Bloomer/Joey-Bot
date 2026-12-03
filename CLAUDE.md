@@ -20,6 +20,8 @@ unavailable. The app works without either.
 ## Tests
     python -m pytest tests/unit -q              # mocks only, no Ollama needed
     python -m pytest tests/test_gatekeeper.py   # live tests need Ollama + gemma3:4b
+    pip install -r requirements-dev.txt         # dev tools: ruff (pinned)
+    python -m ruff check .                      # lint; config in ruff.toml (ruff defaults)
 `tests/unit/` is what the hooks run. `pytest tests/` also runs the live gatekeeper
 tests.
 
@@ -85,6 +87,7 @@ Detail: `app/services/CLAUDE.md` (pipeline, memory) and `static/CLAUDE.md` (fron
 - Hooks live in `.claude/settings.json`:
   - `git_guard`: blocks branch switches, restores, hard resets and forced cleans when there are uncommitted changes
   - `test_guard`: after a `.py` edit, runs the matching `tests/unit/test_<module>.py`
+  - `lint_guard`: after a `.py` edit, runs `ruff check` on that file and reports findings; never fixes. If ruff can't run it says so without blocking
   - `stop_guard`: before you finish, runs `tests/unit` if any `.py` files changed
   - `session_brief`: branch, git status and Ollama status at session start
 - If a hook blocks you, do not work around it. Tell me what was blocked and ask.

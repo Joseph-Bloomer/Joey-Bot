@@ -10,12 +10,12 @@ Run from the project root:
 """
 
 import math
-from datetime import datetime, timedelta
+from datetime import timedelta
 
 import pytest
 
 from app.services.reranker import HeuristicReranker
-
+from utils.time_helpers import utcnow_naive
 
 # ---------------------------------------------------------------------------
 # Helper: build a candidate dict
@@ -51,7 +51,7 @@ def make_candidate(
         text:         The memory text (not used in scoring, but required).
         memory_id:    Unique identifier.
     """
-    created_at = (datetime.utcnow() - timedelta(days=days_old)).isoformat()
+    created_at = (utcnow_naive() - timedelta(days=days_old)).isoformat()
     return {
         "memory_id": memory_id,
         "text": text,
@@ -284,7 +284,7 @@ class TestRecencyDecay:
 
         Formula: exp(-0.03 * 0) = exp(0) = 1.0.
         """
-        today = datetime.utcnow().isoformat()
+        today = utcnow_naive().isoformat()
         recency = reranker._compute_recency(today)
         assert recency == pytest.approx(1.0)
 
@@ -293,8 +293,8 @@ class TestRecencyDecay:
 
         At 30 days: exp(-0.03 * 30) = exp(-0.9) ≈ 0.41 — a substantial drop.
         """
-        today          = datetime.utcnow().isoformat()
-        thirty_days_ago = (datetime.utcnow() - timedelta(days=30)).isoformat()
+        today          = utcnow_naive().isoformat()
+        thirty_days_ago = (utcnow_naive() - timedelta(days=30)).isoformat()
 
         recency_today = reranker._compute_recency(today)
         recency_old   = reranker._compute_recency(thirty_days_ago)
@@ -307,7 +307,7 @@ class TestRecencyDecay:
         This pins down the formula so any accidental change to RECENCY_DECAY
         or the exponential_recency helper will be caught immediately.
         """
-        thirty_days_ago = (datetime.utcnow() - timedelta(days=30)).isoformat()
+        thirty_days_ago = (utcnow_naive() - timedelta(days=30)).isoformat()
         recency = reranker._compute_recency(thirty_days_ago)
 
         expected = math.exp(-HeuristicReranker.RECENCY_DECAY * 30)

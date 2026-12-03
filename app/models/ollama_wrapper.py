@@ -1,10 +1,16 @@
 """Ollama LLM wrapper using LiteLLM for provider abstraction."""
 
-from typing import Generator, Optional, Union, List, Dict, Any
+from collections.abc import Generator
+from typing import Any
+
 import requests
 from litellm import completion, embedding
-from app.models.base import BaseLLM
+
 import config
+from app.models.base import BaseLLM
+from utils.logger import get_logger
+
+logger = get_logger()
 
 
 class OllamaWrapper(BaseLLM):
@@ -38,7 +44,7 @@ class OllamaWrapper(BaseLLM):
         prompt: str,
         stream: bool = False,
         temperature: float = 0.7
-    ) -> Union[str, Generator[str, None, None]]:
+    ) -> str | Generator[str]:
         """
         Generate response from prompt using LiteLLM.
 
@@ -63,27 +69,27 @@ class OllamaWrapper(BaseLLM):
                 return self._stream_tokens(response)
             return response.choices[0].message.content
 
-        except Exception as e:
-            print(f"Generation error: {e}")
+        except Exception as e:  # model boundary: callers rely on "never raises"
+            logger.warning("Generation error: %s", e, exc_info=True)
             if stream:
                 return self._error_generator(str(e))
             return ""
 
-    def _stream_tokens(self, response) -> Generator[str, None, None]:
+    def _stream_tokens(self, response) -> Generator[str]:
         """Yield tokens from streaming response."""
         try:
             for chunk in response:
                 if chunk.choices and chunk.choices[0].delta.content:
                     yield chunk.choices[0].delta.content
-        except Exception as e:
-            print(f"Streaming error: {e}")
+        except Exception as e:  # model boundary: callers rely on "never raises"
+            logger.warning("Streaming error: %s", e, exc_info=True)
             yield f"[Error: {e}]"
 
-    def _error_generator(self, error: str) -> Generator[str, None, None]:
+    def _error_generator(self, error: str) -> Generator[str]:
         """Generate error message for streaming mode."""
         yield f"[Error: {error}]"
 
-    def get_embedding(self, text: str) -> Optional[List[float]]:
+    def get_embedding(self, text: str) -> list[float] | None:
         """
         Get embedding vector using LiteLLM.
 
@@ -100,11 +106,11 @@ class OllamaWrapper(BaseLLM):
                 api_base=self.api_base
             )
             return response.data[0]["embedding"]
-        except Exception as e:
-            print(f"Embedding error: {e}")
+        except Exception as e:  # model boundary: callers rely on "never raises"
+            logger.warning("Embedding error: %s", e, exc_info=True)
             return None
 
-    def generate_json(self, prompt: str, max_tokens: int = None) -> Optional[str]:
+    def generate_json(self, prompt: str, max_tokens: int | None = None) -> str | None:
         """
         Generate response expecting JSON output (non-streaming).
 
@@ -116,22 +122,22 @@ class OllamaWrapper(BaseLLM):
             Raw response string or None on error
         """
         try:
-            kwargs = dict(
-                model=self.model,
-                messages=[{"role": "user", "content": prompt}],
-                stream=False,
-                temperature=config.JSON_GENERATION_TEMPERATURE,
-                api_base=self.api_base
-            )
+            kwargs = {
+                "model": self.model,
+                "messages": [{"role": "user", "content": prompt}],
+                "stream": False,
+                "temperature": config.JSON_GENERATION_TEMPERATURE,
+                "api_base": self.api_base
+            }
             if max_tokens:
                 kwargs["max_tokens"] = max_tokens
             response = completion(**kwargs)
             return response.choices[0].message.content
-        except Exception as e:
-            print(f"JSON generation error: {e}")
+        except Exception as e:  # model boundary: callers rely on "never raises"
+            logger.warning("JSON generation error: %s", e, exc_info=True)
             return None
 
-    def list_available_models(self) -> List[Dict[str, Any]]:
+    def list_available_models(self) -> list[dict[str, Any]]:
         """
         Query Ollama for downloaded models, filter out embedding models.
 
@@ -145,8 +151,8 @@ class OllamaWrapper(BaseLLM):
             # Filter out embedding models
             return [m for m in models
                     if not any(p in m['name'].lower() for p in config.EMBEDDING_MODEL_PATTERNS)]
-        except Exception as e:
-            print(f"Error listing models: {e}")
+        except (requests.RequestException, KeyError) as e:
+            logger.warning("Error listing models: %s", e)
             return []
 
     def unload_current_model(self) -> bool:
@@ -163,8 +169,8 @@ class OllamaWrapper(BaseLLM):
                 json={"model": model_name, "keep_alive": 0}
             )
             return True
-        except Exception as e:
-            print(f"Error unloading model: {e}")
+        except requests.RequestException as e:
+            logger.warning("Error unloading model: %s", e)
             return False
 
     def switch_model(self, model_name: str) -> bool:
@@ -177,13 +183,9 @@ class OllamaWrapper(BaseLLM):
         Returns:
             True if successful, False otherwise
         """
-        try:
-            self.unload_current_model()
-            self.model = f"ollama/{model_name}"
-            return True
-        except Exception as e:
-            print(f"Error switching model: {e}")
-            return False
+        self.unload_current_model()  # never raises: it catches its own errors
+        self.model = f"ollama/{model_name}"
+        return True
 
     def get_current_model(self) -> str:
         """
