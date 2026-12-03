@@ -105,8 +105,10 @@ class MemoryService:
                     # Keep only string facts: anything else would crash store_facts
                     facts = [f for f in parsed if isinstance(f, str)]
                     if len(facts) < len(parsed):
-                        logger.warning("Fact extraction: dropped %d non-string item(s): %s",
-                                       len(parsed) - len(facts), response[:200])
+                        # Types only: the items are facts about the user, keep them out of logs
+                        dropped = sorted({type(f).__name__ for f in parsed if not isinstance(f, str)})
+                        logger.warning("Fact extraction: dropped %d non-string item(s) of type %s",
+                                       len(parsed) - len(facts), ", ".join(dropped))
                     return facts
         except Exception as e:  # boundary: documented to return [] on any failure
             logger.warning("Fact extraction error: %s", e, exc_info=True)

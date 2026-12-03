@@ -1,8 +1,9 @@
 """MemoryService fact extraction with malformed LLM output.
 
-extract_semantic_facts() must return a list of strings, and process_semantic_memory()
-must not raise anything but VectorStoreError, whatever the LLM returns: its callers
-(ChatService.auto_summarize, the orchestrator's POST_PROCESS stage) only catch that.
+extract_semantic_facts() must return a list of strings whatever the LLM returns, so
+process_semantic_memory() never hands store_facts a non-string fact. Its callers
+(ChatService.auto_summarize, the orchestrator's POST_PROCESS stage) also catch any
+exception as a safety net; see test_failure_isolation.py.
 """
 
 from unittest.mock import MagicMock, patch
@@ -75,7 +76,9 @@ def test_dropped_non_string_facts_are_logged():
         facts = _service('[{"fact": "User lives in Leeds"}, "User has a dog"]') \
             .extract_semantic_facts("x")
     assert facts == ["User has a dog"]
-    assert "dropped 1 non-string" in log.warning.call_args.args[0] % log.warning.call_args.args[1:]
+    message = log.warning.call_args.args[0] % log.warning.call_args.args[1:]
+    assert "dropped 1 non-string item(s) of type dict" in message
+    assert "Leeds" not in message                  # no user facts in the log
 
 
 def test_all_string_facts_log_nothing():

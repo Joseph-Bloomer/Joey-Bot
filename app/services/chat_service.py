@@ -161,6 +161,8 @@ class ChatService:
                 return True
         except Exception as e:  # boundary: runs inside POST /message after the save
             logger.error("Auto-summarization error: %s", e, exc_info=True)  # noqa: G201 - keep message text
+            # A failed commit leaves the session unusable; the caller still reads from it
+            db.session.rollback()
 
         return False
 

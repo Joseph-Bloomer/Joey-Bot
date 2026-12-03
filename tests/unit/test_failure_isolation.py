@@ -186,3 +186,27 @@ def test_full_cycle_still_prunes(lifecycle):
     result = lifecycle.run_full_cycle()
     lifecycle.prune.assert_called_once()
     assert result["consolidation"]["memories_consolidated"] == 2
+
+
+def test_failed_summary_commit_does_not_break_request(app_ctx):
+    """Mirrors POST /message: save the message, auto_summarize, then read msg.id."""
+    from sqlalchemy import event
+
+    convo_id = _conversation_due_for_summary()
+    msg = Message(conversation_id=convo_id, role="assistant", content="latest")
+    db.session.add(msg)
+    db.session.commit()                       # expires msg: msg.id needs a refresh
+
+    def fail_flush(*_args):
+        raise RuntimeError("database is locked")
+
+    llm = MagicMock()
+    llm.generate.return_value = "A summary."
+    event.listen(Conversation, "before_update", fail_flush)
+    try:
+        assert _chat_service(llm).auto_summarize(convo_id) is False
+    finally:
+        event.remove(Conversation, "before_update", fail_flush)
+
+    assert msg.id is not None                 # PendingRollbackError without rollback
+    assert db.session.get(Conversation, convo_id).rolling_summary in ("", None)
