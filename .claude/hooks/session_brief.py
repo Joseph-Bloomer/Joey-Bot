@@ -4,7 +4,7 @@ import urllib.request
 
 
 def run(*cmd):
-    return subprocess.run(cmd, capture_output=True, text=True).stdout.strip()
+    return subprocess.run(cmd, capture_output=True, text=True, check=False).stdout.strip()
 
 branch = run("git", "branch", "--show-current")
 status = run("git", "status", "--short") or "clean"

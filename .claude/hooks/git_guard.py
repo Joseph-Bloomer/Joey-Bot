@@ -159,7 +159,7 @@ def main():
 
     try:
         status = subprocess.run(["git", "status", "--porcelain"], capture_output=True,
-                                text=True, cwd=event.get("cwd") or None)
+                                text=True, check=False, cwd=event.get("cwd") or None)
     except OSError as exc:
         return block(f"couldn't run git status ({exc}); blocking to be safe.")
     if status.returncode != 0:

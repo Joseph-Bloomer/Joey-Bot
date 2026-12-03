@@ -35,7 +35,7 @@ def run_hook(cwd, command=None, raw=None):
         {"tool_input": {"command": command}, "cwd": str(cwd)})
     return subprocess.run(
         [sys.executable, str(HOOK)], input=stdin, cwd=cwd, env=_env(cwd.parent),
-        capture_output=True, text=True, timeout=30)
+        capture_output=True, text=True, check=False, timeout=30)
 
 
 def assert_exit(result, expected, command):

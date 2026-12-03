@@ -14,14 +14,14 @@ project = os.environ.get("CLAUDE_PROJECT_DIR", event.get("cwd", "."))
 
 # Only bother if Python files have changed (so plain chat replies stay fast).
 changed = subprocess.run(["git", "status", "--porcelain"],
-                         cwd=project, capture_output=True, text=True).stdout
+                         cwd=project, capture_output=True, text=True, check=False).stdout
 if not any(line.rstrip().endswith(".py") for line in changed.splitlines()):
     sys.exit(0)
 
 try:
     result = subprocess.run(
         [sys.executable, "-m", "pytest", "tests/unit", "-q", "--no-header"],
-        cwd=project, capture_output=True, text=True, timeout=150)
+        cwd=project, capture_output=True, text=True, check=False, timeout=150)
 except subprocess.TimeoutExpired:
     sys.exit(0)
 
