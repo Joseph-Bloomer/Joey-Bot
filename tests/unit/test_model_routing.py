@@ -231,6 +231,26 @@ class TestAvailableModelsEndpoint:
         assert len(local_entries) == 1
         assert len(cloud_entries) == 1
 
+    def test_extra_local_models_count_as_local(self):
+        """Extra Ollama models are local; only the default model is the default."""
+        import config
+        assert config.LOCAL_MODEL_DISPLAY_NAME in config.LOCAL_MODEL_NAMES
+        for name in config.EXTRA_LOCAL_MODELS:
+            assert name in config.LOCAL_MODEL_NAMES
+            assert name != config.LOCAL_MODEL_DISPLAY_NAME
+            assert name not in config.CLOUD_MODELS
+
+    def test_extra_local_model_resolves_to_its_own_llm(self):
+        """Picking an extra local model routes generation to that model, not the default."""
+        default = _make_mock_llm("gemma3")
+        extra = _make_mock_llm("gemma4")
+        orch = _make_orchestrator(
+            local_llm=default,
+            model_registry={"Gemma 3 4B (Local)": default, "Gemma 4 E4B (Local)": extra},
+        )
+        assert orch._resolve_llm("Gemma 4 E4B (Local)") is extra
+        assert orch._resolve_llm(None) is default
+
     def test_has_is_local_flag(self):
         local_name = "Gemma 3 4B (Local)"
         registry = {local_name: _make_mock_llm()}

@@ -584,6 +584,7 @@ async function updateMemoryStats() {
 // ====================
 
 let defaultModelName = null;
+let localModelNames = new Set();
 
 async function loadAvailableModels() {
     try {
@@ -592,11 +593,13 @@ async function loadAvailableModels() {
         const select = document.getElementById('model-select');
 
         select.innerHTML = models.map(m =>
-            `<option value="${m.name}" ${m.is_local ? 'selected' : ''}>${m.name}</option>`
+            `<option value="${m.name}" ${m.is_default ? 'selected' : ''}>${m.name}</option>`
         ).join('');
 
-        // Set initial model to the local model
-        const localModel = models.find(m => m.is_local);
+        localModelNames = new Set(models.filter(m => m.is_local).map(m => m.name));
+
+        // Set initial model to the default local model
+        const localModel = models.find(m => m.is_default) || models.find(m => m.is_local);
         if (localModel) {
             currentModel = localModel.name;
             defaultModelName = localModel.name;
@@ -621,7 +624,7 @@ function updateCloudIndicator() {
     const badge = document.getElementById('cloud-badge');
     if (!badge) return;
 
-    if (currentModel && currentModel !== defaultModelName) {
+    if (currentModel && !localModelNames.has(currentModel)) {
         badge.style.display = 'inline';
         badge.textContent = 'Cloud';
     } else {

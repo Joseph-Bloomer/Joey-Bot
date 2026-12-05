@@ -47,6 +47,12 @@ local_llm = OllamaWrapper(
 
 # Build model registry: local model + any configured cloud models
 model_registry = {config.LOCAL_MODEL_DISPLAY_NAME: local_llm}
+for display_name, ollama_tag in config.EXTRA_LOCAL_MODELS.items():
+    model_registry[display_name] = OllamaWrapper(
+        model=f"ollama/{ollama_tag}",
+        embedding_model=config.LITELLM_EMBEDDING_MODEL,
+        api_base="http://localhost:11434"
+    )
 for display_name, model_cfg in config.CLOUD_MODELS.items():
     api_key = os.environ.get(model_cfg["api_key_env"], "")
     if api_key:
@@ -291,8 +297,11 @@ def available_models():
     """List all models in the registry (local + cloud)."""
     models = []
     for name in model_registry:
-        is_local = (name == config.LOCAL_MODEL_DISPLAY_NAME)
-        models.append({'name': name, 'is_local': is_local})
+        models.append({
+            'name': name,
+            'is_local': name in config.LOCAL_MODEL_NAMES,
+            'is_default': name == config.LOCAL_MODEL_DISPLAY_NAME,
+        })
     return jsonify(models)
 
 
@@ -378,7 +387,7 @@ def get_usage_stats():
     per_model = {}
     for row in per_model_rows:
         name = row.model_name or config.LOCAL_MODEL_DISPLAY_NAME
-        is_local = (name == config.LOCAL_MODEL_DISPLAY_NAME)
+        is_local = name in config.LOCAL_MODEL_NAMES
         cloud_cfg = config.CLOUD_MODELS.get(name, {})
         per_model[name] = {
             "tokens": row.tokens or 0,
@@ -572,4 +581,7 @@ def get_memory_stats(conversation_id):
 
 if __name__ == '__main__':
     logger.info(f"Starting Joey-Bot on port {config.PORT}")
-    app.run(debug=config.DEBUG, port=config.PORT)
+    # "stat" reloader: on Windows the default watchdog reloader treats library
+    # files opened by lazy imports in site-packages as changes and restarts the
+    # server mid-request, which the browser reports as "Failed to fetch".
+    app.run(debug=config.DEBUG, port=config.PORT, reloader_type="stat")
