@@ -1,0 +1,107 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="2200" height="494" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12">
+<defs><marker id="arr" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#555"/></marker></defs>
+<rect width="100%" height="100%" fill="white"/>
+<text x="20" y="28" font-size="16" font-weight="bold">Joey-Bot call graph, rolled up to class/module (callers: app/services, main.py)</text>
+<path d="M990,134 C1045,134 1045,249 1100,249" fill="none" stroke="#888" stroke-width="1" marker-end="url(#arr)"><title>chat_service.ChatService -> EXT SQLite (SQLAlchemy) 10 call sites</title></path>
+<path d="M990,134 C1225,134 1225,203 1460,203" fill="none" stroke="#888" stroke-width="1" marker-end="url(#arr)"><title>chat_service.ChatService -> app.prompts 2 call sites</title></path>
+<path d="M990,134 C1045,134 1045,157 1100,157" fill="none" stroke="#888" stroke-width="1" marker-end="url(#arr)"><title>chat_service.ChatService -> data.database.Conversation 1 call sites</title></path>
+<path d="M990,134 C1045,134 1045,203 1100,203" fill="none" stroke="#888" stroke-width="1" marker-end="url(#arr)"><title>chat_service.ChatService -> data.database.Message 1 call sites</title></path>
+<path d="M990,134 C1045,134 1045,295 1100,295" fill="none" stroke="#888" stroke-width="1" marker-end="url(#arr)"><title>chat_service.ChatService -> memory_service.MemoryService 1 call sites</title></path>
+<path d="M990,134 C1225,134 1225,249 1460,249" fill="none" stroke="#888" stroke-width="1" marker-end="url(#arr)"><title>chat_service.ChatService -> models.ollama_wrapper.OllamaWrapper 2 call sites</title></path>
+<path d="M990,180 C1225,180 1225,203 1460,203" fill="none" stroke="#888" stroke-width="1" marker-end="url(#arr)"><title>gatekeeper.MemoryGatekeeper -> app.prompts 1 call sites</title></path>
+<path d="M990,180 C1225,180 1225,249 1460,249" fill="none" stroke="#888" stroke-width="1" marker-end="url(#arr)"><title>gatekeeper.MemoryGatekeeper -> models.ollama_wrapper.OllamaWrapper 1 call sites</title></path>
+<path d="M270,249 C325,249 325,65 380,65" fill="none" stroke="#888" stroke-width="1" marker-end="url(#arr)"><title>main -> EXT APScheduler 5 call sites</title></path>
+<path d="M270,249 C685,249 685,249 1100,249" fill="none" stroke="#888" stroke-width="1" marker-end="url(#arr)"><title>main -> EXT SQLite (SQLAlchemy) 28 call sites</title></path>
+<path d="M270,249 C325,249 325,111 380,111" fill="none" stroke="#888" stroke-width="1" marker-end="url(#arr)"><title>main -> EXT ext:flask.Flask 1 call sites</title></path>
+<path d="M270,249 C325,249 325,157 380,157" fill="none" stroke="#888" stroke-width="1" marker-end="url(#arr)"><title>main -> EXT ext:flask.Flask.run 1 call sites</title></path>
+<path d="M270,249 C865,249 865,203 1460,203" fill="none" stroke="#888" stroke-width="1" marker-end="url(#arr)"><title>main -> app.prompts 1 call sites</title></path>
+<path d="M270,249 C505,249 505,134 740,134" fill="none" stroke="#888" stroke-width="1" marker-end="url(#arr)"><title>main -> chat_service.ChatService 3 call sites</title></path>
+<path d="M270,249 C325,249 325,203 380,203" fill="none" stroke="#888" stroke-width="1" marker-end="url(#arr)"><title>main -> data.database 1 call sites</title></path>
+<path d="M270,249 C685,249 685,203 1100,203" fill="none" stroke="#888" stroke-width="1" marker-end="url(#arr)"><title>main -> data.database.Message 1 call sites</title></path>
+<path d="M270,249 C325,249 325,249 380,249" fill="none" stroke="#888" stroke-width="1" marker-end="url(#arr)"><title>main -> data.database.TokenUsage 1 call sites</title></path>
+<path d="M270,249 C325,249 325,295 380,295" fill="none" stroke="#888" stroke-width="1" marker-end="url(#arr)"><title>main -> data.database.UserProfile 1 call sites</title></path>
+<path d="M270,249 C1045,249 1045,272 1820,272" fill="none" stroke="#888" stroke-width="1" marker-end="url(#arr)"><title>main -> data.vector_store.VectorStore 1 call sites</title></path>
+<path d="M270,249 C505,249 505,180 740,180" fill="none" stroke="#888" stroke-width="1" marker-end="url(#arr)"><title>main -> gatekeeper.MemoryGatekeeper 1 call sites</title></path>
+<path d="M270,249 C325,249 325,341 380,341" fill="none" stroke="#888" stroke-width="1" marker-end="url(#arr)"><title>main -> memory_lifecycle 1 call sites</title></path>
+<path d="M270,249 C325,249 325,387 380,387" fill="none" stroke="#888" stroke-width="1" marker-end="url(#arr)"><title>main -> memory_lifecycle.MemoryLifecycle 8 call sites</title></path>
+<path d="M270,249 C685,249 685,295 1100,295" fill="none" stroke="#888" stroke-width="1" marker-end="url(#arr)"><title>main -> memory_service.MemoryService 2 call sites</title></path>
+<path d="M270,249 C505,249 505,226 740,226" fill="none" stroke="#888" stroke-width="1" marker-end="url(#arr)"><title>main -> models.cloud_wrapper.CloudWrapper 1 call sites</title></path>
+<path d="M270,249 C865,249 865,249 1460,249" fill="none" stroke="#888" stroke-width="1" marker-end="url(#arr)"><title>main -> models.ollama_wrapper.OllamaWrapper 6 call sites</title></path>
+<path d="M270,249 C325,249 325,433 380,433" fill="none" stroke="#888" stroke-width="1" marker-end="url(#arr)"><title>main -> orchestrator.ChatOrchestrator 2 call sites</title></path>
+<path d="M270,249 C505,249 505,272 740,272" fill="none" stroke="#888" stroke-width="1" marker-end="url(#arr)"><title>main -> reranker.HeuristicReranker 1 call sites</title></path>
+<path d="M630,387 C685,387 685,318 740,318" fill="none" stroke="#888" stroke-width="1" marker-end="url(#arr)"><title>memory_lifecycle.MemoryLifecycle -> EXT Qdrant (local) 2 call sites</title></path>
+<path d="M630,387 C1225,387 1225,272 1820,272" fill="none" stroke="#888" stroke-width="1" marker-end="url(#arr)"><title>memory_lifecycle.MemoryLifecycle -> data.vector_store.VectorStore 3 call sites</title></path>
+<path d="M630,387 C865,387 865,295 1100,295" fill="none" stroke="#888" stroke-width="1" marker-end="url(#arr)"><title>memory_lifecycle.MemoryLifecycle -> memory_service.MemoryService 1 call sites</title></path>
+<path d="M630,387 C1045,387 1045,249 1460,249" fill="none" stroke="#888" stroke-width="1" marker-end="url(#arr)"><title>memory_lifecycle.MemoryLifecycle -> models.ollama_wrapper.OllamaWrapper 2 call sites</title></path>
+<path d="M630,387 C1045,387 1045,295 1460,295" fill="none" stroke="#888" stroke-width="1" marker-end="url(#arr)"><title>memory_lifecycle.MemoryLifecycle -> retrieval.HybridRetriever 2 call sites</title></path>
+<path d="M1350,295 C1405,295 1405,203 1460,203" fill="none" stroke="#888" stroke-width="1" marker-end="url(#arr)"><title>memory_service.MemoryService -> app.prompts 1 call sites</title></path>
+<path d="M1350,295 C1585,295 1585,272 1820,272" fill="none" stroke="#888" stroke-width="1" marker-end="url(#arr)"><title>memory_service.MemoryService -> data.vector_store.VectorStore 9 call sites</title></path>
+<path d="M1350,295 C1405,295 1405,249 1460,249" fill="none" stroke="#888" stroke-width="1" marker-end="url(#arr)"><title>memory_service.MemoryService -> models.ollama_wrapper.OllamaWrapper 3 call sites</title></path>
+<path d="M1350,295 C1405,295 1405,295 1460,295" fill="none" stroke="#888" stroke-width="1" marker-end="url(#arr)"><title>memory_service.MemoryService -> retrieval.HybridRetriever 3 call sites</title></path>
+<path d="M630,433 C865,433 865,249 1100,249" fill="none" stroke="#888" stroke-width="1" marker-end="url(#arr)"><title>orchestrator.ChatOrchestrator -> EXT SQLite (SQLAlchemy) 1 call sites</title></path>
+<path d="M630,433 C1045,433 1045,203 1460,203" fill="none" stroke="#888" stroke-width="1" marker-end="url(#arr)"><title>orchestrator.ChatOrchestrator -> app.prompts 1 call sites</title></path>
+<path d="M630,433 C685,433 685,134 740,134" fill="none" stroke="#888" stroke-width="1" marker-end="url(#arr)"><title>orchestrator.ChatOrchestrator -> chat_service.ChatService 2 call sites</title></path>
+<path d="M630,433 C1225,433 1225,272 1820,272" fill="none" stroke="#888" stroke-width="1" marker-end="url(#arr)"><title>orchestrator.ChatOrchestrator -> data.vector_store.VectorStore 3 call sites</title></path>
+<path d="M630,433 C685,433 685,180 740,180" fill="none" stroke="#888" stroke-width="1" marker-end="url(#arr)"><title>orchestrator.ChatOrchestrator -> gatekeeper.MemoryGatekeeper 1 call sites</title></path>
+<path d="M630,433 C865,433 865,295 1100,295" fill="none" stroke="#888" stroke-width="1" marker-end="url(#arr)"><title>orchestrator.ChatOrchestrator -> memory_service.MemoryService 1 call sites</title></path>
+<path d="M630,433 C685,433 685,226 740,226" fill="none" stroke="#888" stroke-width="1" marker-end="url(#arr)"><title>orchestrator.ChatOrchestrator -> models.cloud_wrapper.CloudWrapper 1 call sites</title></path>
+<path d="M630,433 C1045,433 1045,249 1460,249" fill="none" stroke="#888" stroke-width="1" marker-end="url(#arr)"><title>orchestrator.ChatOrchestrator -> models.ollama_wrapper.OllamaWrapper 2 call sites</title></path>
+<path d="M630,433 C685,433 685,272 740,272" fill="none" stroke="#888" stroke-width="1" marker-end="url(#arr)"><title>orchestrator.ChatOrchestrator -> reranker.HeuristicReranker 1 call sites</title></path>
+<path d="M630,433 C1045,433 1045,295 1460,295" fill="none" stroke="#888" stroke-width="1" marker-end="url(#arr)"><title>orchestrator.ChatOrchestrator -> retrieval.HybridRetriever 1 call sites</title></path>
+<path d="M630,433 C685,433 685,364 740,364" fill="none" stroke="#888" stroke-width="1" marker-end="url(#arr)"><title>orchestrator.ChatOrchestrator -> web_search.WebSearchService 3 call sites</title></path>
+<path d="M1710,295 C1765,295 1765,226 1820,226" fill="none" stroke="#888" stroke-width="1" marker-end="url(#arr)"><title>retrieval.HybridRetriever -> EXT rank_bm25 (in-process) 2 call sites</title></path>
+<path d="M1710,295 C1765,295 1765,272 1820,272" fill="none" stroke="#888" stroke-width="1" marker-end="url(#arr)"><title>retrieval.HybridRetriever -> data.vector_store.VectorStore 3 call sites</title></path>
+<path d="M990,364 C1045,364 1045,341 1100,341" fill="none" stroke="#888" stroke-width="1" marker-end="url(#arr)"><title>web_search.WebSearchService -> EXT HTTP (requests) 1 call sites</title></path>
+<rect x="380" y="50" width="250" height="30" rx="5" fill="#fde2e2" stroke="#666"/>
+<text x="388" y="69">EXT APScheduler</text>
+<rect x="380" y="96" width="250" height="30" rx="5" fill="#fde2e2" stroke="#666"/>
+<text x="388" y="115">EXT ext:flask.Flask</text>
+<rect x="380" y="142" width="250" height="30" rx="5" fill="#fde2e2" stroke="#666"/>
+<text x="388" y="161">EXT ext:flask.Flask.run</text>
+<rect x="380" y="188" width="250" height="30" rx="5" fill="#fff3d6" stroke="#666"/>
+<text x="388" y="207">data.database</text>
+<rect x="380" y="234" width="250" height="30" rx="5" fill="#fff3d6" stroke="#666"/>
+<text x="388" y="253">data.database.TokenUsage</text>
+<rect x="380" y="280" width="250" height="30" rx="5" fill="#fff3d6" stroke="#666"/>
+<text x="388" y="299">data.database.UserProfile</text>
+<rect x="380" y="326" width="250" height="30" rx="5" fill="#f0f0f0" stroke="#666"/>
+<text x="388" y="345">memory_lifecycle</text>
+<rect x="380" y="372" width="250" height="30" rx="5" fill="#f0f0f0" stroke="#666"/>
+<text x="388" y="391">memory_lifecycle.MemoryLifecycle</text>
+<rect x="380" y="418" width="250" height="30" rx="5" fill="#f0f0f0" stroke="#666"/>
+<text x="388" y="437">orchestrator.ChatOrchestrator</text>
+<rect x="1100" y="142" width="250" height="30" rx="5" fill="#fff3d6" stroke="#666"/>
+<text x="1108" y="161">data.database.Conversation</text>
+<rect x="1100" y="188" width="250" height="30" rx="5" fill="#fff3d6" stroke="#666"/>
+<text x="1108" y="207">data.database.Message</text>
+<rect x="1100" y="234" width="250" height="30" rx="5" fill="#fde2e2" stroke="#666"/>
+<text x="1108" y="253">EXT SQLite (SQLAlchemy)</text>
+<rect x="1100" y="280" width="250" height="30" rx="5" fill="#f0f0f0" stroke="#666"/>
+<text x="1108" y="299">memory_service.MemoryService</text>
+<rect x="1100" y="326" width="250" height="30" rx="5" fill="#fde2e2" stroke="#666"/>
+<text x="1108" y="345">EXT HTTP (requests)</text>
+<rect x="740" y="119" width="250" height="30" rx="5" fill="#f0f0f0" stroke="#666"/>
+<text x="748" y="138">chat_service.ChatService</text>
+<rect x="740" y="165" width="250" height="30" rx="5" fill="#f0f0f0" stroke="#666"/>
+<text x="748" y="184">gatekeeper.MemoryGatekeeper</text>
+<rect x="740" y="211" width="250" height="30" rx="5" fill="#e6f6e6" stroke="#666"/>
+<text x="748" y="230">models.cloud_wrapper.CloudWrapper</text>
+<rect x="740" y="257" width="250" height="30" rx="5" fill="#f0f0f0" stroke="#666"/>
+<text x="748" y="276">reranker.HeuristicReranker</text>
+<rect x="740" y="303" width="250" height="30" rx="5" fill="#fde2e2" stroke="#666"/>
+<text x="748" y="322">EXT Qdrant (local)</text>
+<rect x="740" y="349" width="250" height="30" rx="5" fill="#f0f0f0" stroke="#666"/>
+<text x="748" y="368">web_search.WebSearchService</text>
+<rect x="1820" y="211" width="250" height="30" rx="5" fill="#fde2e2" stroke="#666"/>
+<text x="1828" y="230">EXT rank_bm25 (in-process)</text>
+<rect x="1820" y="257" width="250" height="30" rx="5" fill="#fff3d6" stroke="#666"/>
+<text x="1828" y="276">data.vector_store.VectorStore</text>
+<rect x="1460" y="188" width="250" height="30" rx="5" fill="#f0f0f0" stroke="#666"/>
+<text x="1468" y="207">app.prompts</text>
+<rect x="1460" y="234" width="250" height="30" rx="5" fill="#e6f6e6" stroke="#666"/>
+<text x="1468" y="253">models.ollama_wrapper.OllamaWrapper</text>
+<rect x="1460" y="280" width="250" height="30" rx="5" fill="#f0f0f0" stroke="#666"/>
+<text x="1468" y="299">retrieval.HybridRetriever</text>
+<rect x="20" y="234" width="250" height="30" rx="5" fill="#efe2fd" stroke="#666"/>
+<text x="28" y="253">main</text>
+</svg>
