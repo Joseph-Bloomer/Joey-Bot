@@ -59,6 +59,13 @@ SSE contract for `POST /chat` (each event is `data: <json>\n\n`):
 
 Detail: `app/services/CLAUDE.md` (pipeline, memory) and `static/CLAUDE.md` (frontend).
 
+## Architecture diagrams
+`docs/architecture/` holds the C4 model (`workspace.dsl`), sequence diagrams for `/chat` and
+the memory lifecycle, and the SQLite ER diagram. `generated/` is produced by
+`python scripts/arch_extract.py` and is the ground truth the diagrams are checked against.
+- Any change to the pipeline stages, Flask routes, SSE events, SQLAlchemy models or external
+  services must update the matching diagram and rerun `scripts/arch_extract.py` in the same PR.
+
 ## Design rules
 - **Deterministic Python orchestrator; LLMs are tools inside it, not agents.** 4B models
   can't reliably coordinate multi-agent pipelines; fixed stages in code can.
