@@ -4,6 +4,7 @@ let conversationHistory = [];      // in-memory history for context
 let currentMode = 'normal';
 let currentModel = null;
 let currentSearchMode = 'auto';    // "off", "auto", or "on"
+let currentThinking = false;       // only used by models that support thinking
 
 // Store raw text for streaming messages to enable proper formatting
 const streamingRawText = {};
@@ -32,6 +33,12 @@ function setSearchMode(mode) {
         btn.classList.remove('active');
     });
     document.getElementById(`search-${mode}`).classList.add('active');
+}
+
+function setThinking(enabled) {
+    currentThinking = enabled;
+    document.getElementById('think-off').classList.toggle('active', !enabled);
+    document.getElementById('think-on').classList.toggle('active', enabled);
 }
 
 // Token speed tracking functions
@@ -132,6 +139,7 @@ async function sendMessage() {
                 message: message,
                 mode: currentMode,
                 search_mode: currentSearchMode,
+                thinking: currentThinking,
                 model: currentModel || undefined,
                 conversation_id: currentConversationId,
                 history: conversationHistory
@@ -165,9 +173,11 @@ async function sendMessage() {
                     } else if (data.error) {
                         updateStreamingMessage(aiMessageId, data.error, true);
                     } else if (data.searching) {
-                        showSearchingIndicator(aiMessageId);
+                        showStatusIndicator(aiMessageId, 'Searching the web\u2026');
+                    } else if (data.thinking) {
+                        showStatusIndicator(aiMessageId, 'Thinking\u2026');
                     } else if (data.token) {
-                        removeSearchingIndicator(aiMessageId);
+                        removeStatusIndicator(aiMessageId);
                         appendToStreamingMessage(aiMessageId, data.token);
                     } else if (data.done) {
                         break;
@@ -460,17 +470,17 @@ function updateStreamingMessage(id, text, isError = false) {
     }
 }
 
-function showSearchingIndicator(id) {
+function showStatusIndicator(id, label) {
     const messageDiv = document.getElementById(id);
     if (messageDiv) {
         const content = messageDiv.querySelector('.message-content');
-        content.innerHTML = '<div class="searching-indicator"><span class="searching-dots"></span> Searching the web\u2026</div>';
+        content.innerHTML = `<div class="searching-indicator"><span class="searching-dots"></span> ${label}</div>`;
         const chatBox = document.getElementById('chat-box');
         chatBox.scrollTop = chatBox.scrollHeight;
     }
 }
 
-function removeSearchingIndicator(id) {
+function removeStatusIndicator(id) {
     const messageDiv = document.getElementById(id);
     if (messageDiv) {
         const indicator = messageDiv.querySelector('.searching-indicator');
@@ -585,6 +595,7 @@ async function updateMemoryStats() {
 
 let defaultModelName = null;
 let localModelNames = new Set();
+let thinkingModelNames = new Set();
 
 async function loadAvailableModels() {
     try {
@@ -597,6 +608,7 @@ async function loadAvailableModels() {
         ).join('');
 
         localModelNames = new Set(models.filter(m => m.is_local).map(m => m.name));
+        thinkingModelNames = new Set(models.filter(m => m.supports_thinking).map(m => m.name));
 
         // Set initial model to the default local model
         const localModel = models.find(m => m.is_default) || models.find(m => m.is_local);
@@ -609,6 +621,7 @@ async function loadAvailableModels() {
         }
 
         updateCloudIndicator();
+        updateThinkingToggle();
     } catch (error) {
         console.error('Error loading available models:', error);
     }
@@ -617,7 +630,14 @@ async function loadAvailableModels() {
 function setModel(modelName) {
     currentModel = modelName;
     updateCloudIndicator();
+    updateThinkingToggle();
     dismissAllCloudErrors();
+}
+
+// The Thinking toggle is only shown for models that support it
+function updateThinkingToggle() {
+    const toggle = document.getElementById('think-toggle');
+    if (toggle) toggle.style.display = thinkingModelNames.has(currentModel) ? '' : 'none';
 }
 
 function updateCloudIndicator() {

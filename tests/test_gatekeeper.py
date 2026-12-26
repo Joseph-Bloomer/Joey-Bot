@@ -1,6 +1,6 @@
 """Integration tests for MemoryGatekeeper.
 
-Requires Ollama running with gemma3:4b model.
+Requires Ollama running with config.CHAT_MODEL pulled.
 Run: python -m pytest tests/test_gatekeeper.py -v
 """
 
@@ -8,6 +8,7 @@ from unittest.mock import MagicMock
 
 import pytest
 
+import config
 from app.prompts import load_prompts
 from app.services.gatekeeper import MemoryGatekeeper
 
@@ -132,7 +133,7 @@ class TestFormatRecent:
 
 
 # ============================================================================
-# Integration tests (require Ollama + gemma3:4b)
+# Integration tests (require Ollama + config.CHAT_MODEL)
 # ============================================================================
 
 @pytest.fixture
@@ -141,9 +142,10 @@ def live_gatekeeper():
     try:
         from app.models.ollama_wrapper import OllamaWrapper
         llm = OllamaWrapper(
-            model="ollama/gemma3:4b",
-            embedding_model="ollama/nomic-embed-text",
-            api_base="http://localhost:11434"
+            model=config.LITELLM_CHAT_MODEL,
+            embedding_model=config.LITELLM_EMBEDDING_MODEL,
+            api_base="http://localhost:11434",
+            supports_thinking=config.CHAT_MODEL in config.THINKING_MODELS,
         )
         prompts = load_prompts()
         return MemoryGatekeeper(llm, prompts, max_tokens=100, timeout=10.0)
@@ -153,7 +155,7 @@ def live_gatekeeper():
 
 @pytest.mark.integration
 class TestLiveClassification:
-    """Integration tests requiring Ollama running with gemma3:4b."""
+    """Integration tests requiring Ollama running with config.CHAT_MODEL."""
 
     def test_greeting_classifies_none(self, live_gatekeeper):
         result = live_gatekeeper.classify("hello how are you")

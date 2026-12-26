@@ -42,7 +42,8 @@ prompts = load_prompts()
 local_llm = OllamaWrapper(
     model=config.LITELLM_CHAT_MODEL,
     embedding_model=config.LITELLM_EMBEDDING_MODEL,
-    api_base="http://localhost:11434"
+    api_base="http://localhost:11434",
+    supports_thinking=config.CHAT_MODEL in config.THINKING_MODELS,
 )
 
 # Build model registry: local model + any configured cloud models
@@ -51,7 +52,8 @@ for display_name, ollama_tag in config.EXTRA_LOCAL_MODELS.items():
     model_registry[display_name] = OllamaWrapper(
         model=f"ollama/{ollama_tag}",
         embedding_model=config.LITELLM_EMBEDDING_MODEL,
-        api_base="http://localhost:11434"
+        api_base="http://localhost:11434",
+        supports_thinking=ollama_tag in config.THINKING_MODELS,
     )
 for display_name, model_cfg in config.CLOUD_MODELS.items():
     api_key = os.environ.get(model_cfg["api_key_env"], "")
@@ -255,6 +257,7 @@ def chat():
                 mode=data.get('mode', 'normal'),
                 search_mode=data.get('search_mode', 'auto'),
                 model=data.get('model'),
+                thinking=data.get('thinking', False),
             )
         except Exception as e:
             # G201 suppressed: keep the existing ERROR message text; exc_info adds the traceback
@@ -296,11 +299,12 @@ def switch_model():
 def available_models():
     """List all models in the registry (local + cloud)."""
     models = []
-    for name in model_registry:
+    for name, llm in model_registry.items():
         models.append({
             'name': name,
             'is_local': name in config.LOCAL_MODEL_NAMES,
             'is_default': name == config.LOCAL_MODEL_DISPLAY_NAME,
+            'supports_thinking': llm.supports_thinking,
         })
     return jsonify(models)
 

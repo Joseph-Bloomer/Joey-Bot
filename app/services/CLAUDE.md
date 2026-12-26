@@ -14,7 +14,7 @@ into a dashboard entry, and `get_pipeline_metadata()` exposes it for diagnostics
 |---|---|---|
 | CLASSIFY | always (fixed SEMANTIC result if `GATEKEEPER_ENABLED` is off) | SEMANTIC, confidence 0 |
 | WEB_SEARCH | `search_mode` "on", or "auto" + WEB_SEARCH classification, and the service is available | `web_results=None`, continue |
-| RETRIEVE | memory_need is SEMANTIC or MULTI and the store is non-empty | empty candidates |
+| RETRIEVE | memory_need is SEMANTIC, MULTI or PROFILE and the store is non-empty | empty candidates |
 | SCORE | candidates exist; reranker if `RERANKER_ENABLED` | passthrough, unchanged order |
 | BUILD_CONTEXT | always | minimal `User: ...\nAssistant:` prompt |
 | GENERATE | always | `cloud_error` event (`CloudGenerationError`) or `error` event |
@@ -26,6 +26,11 @@ into a dashboard entry, and `get_pipeline_metadata()` exposes it for diagnostics
 - Model routing: `_resolve_llm(name)` looks up `model_registry` and falls back to
   `local_llm` with a warning for unknown names. Only GENERATE uses the selected model;
   classification, embeddings and extraction always use `local_llm`.
+- Thinking: `think=` is passed to `generate()` only if the model has `supports_thinking`
+  (tags in `config.THINKING_MODELS`). The wrapper calls those models through Ollama's
+  `/api/chat`, always with the same `num_ctx` (a change makes Ollama reload the model) and
+  with thinking off for `generate_json()` and non-streamed calls. When streaming it drops the reasoning and yields `THINKING_STARTED` once, which GENERATE turns into the
+  `thinking` event and keeps out of `response_text`.
 - POST_PROCESS bumps `access_count`/`last_accessed` on the scored candidates, then (for
   saved conversations) runs `MemoryService.process_semantic_memory()` on the exchange.
   Raw web results are never passed to it.
@@ -38,8 +43,9 @@ becomes SEMANTIC. For WEB_SEARCH, `retrieval_keys` are meant to be search-engine
 
 ## Web search (`web_search.py`)
 `WebSearchService.search()` never raises: it returns `{results, query, result_count, error}`.
-`is_available` requires `WEB_SEARCH_ENABLED` and `TAVILY_API_KEY`. Truncation limits
-are `config.WEB_SEARCH_*`. `format_for_prompt()` builds the `[Web Search Results]` block;
+`config.WEB_SEARCH_PROVIDER` picks Ollama (default) or Tavily; both return the same result
+shape. `is_available` requires `WEB_SEARCH_ENABLED` and that provider's API key
+(`OLLAMA_API_KEY` or `TAVILY_API_KEY`). Truncation limits are `config.WEB_SEARCH_*`. `format_for_prompt()` builds the `[Web Search Results]` block;
 the cite-your-sources instruction is added by `ChatService.build_prompt()`.
 
 ## Retrieval (`retrieval.py`)

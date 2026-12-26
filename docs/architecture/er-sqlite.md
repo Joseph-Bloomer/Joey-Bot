@@ -63,7 +63,7 @@ Notes from the code:
 - `memory_marker` and `thread_view` are created by `db.create_all()` but nothing in `app/`,
   `main.py`, `static/` or `scripts/` reads or writes them. The rolling summary lives on
   `conversation` instead.
-- `user_profile` is used as a single row (`UserProfile.query.first()`, main.py:311, :321).
+- `user_profile` is used as a single row (`UserProfile.query.first()`, main.py:315, :325).
 - `token_usage.model_name` is added by `_migrate_token_usage_model_name()` with a raw
   `ALTER TABLE` if an older database lacks it (database.py:73-83). There is no Alembic.
 - Deleting a conversation cascades to its messages and memory markers through the ORM.

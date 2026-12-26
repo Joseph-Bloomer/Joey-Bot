@@ -6,11 +6,11 @@ end of the SSE stream, then the follow-up requests the browser makes. Generated 
 
 Reading notes:
 - SSE events are yielded by the orchestrator and relayed unchanged by `main.chat`'s
-  `Response(stream_with_context(...))` (main.py:249-269). Each is `data: <json>\n\n`.
-- `"done"` is sent only after a generation that did not raise (orchestrator.py:404). After
+  `Response(stream_with_context(...))` (main.py:251-272). Each is `data: <json>\n\n`.
+- `"done"` is sent only after a generation that did not raise (orchestrator.py:416). After
   `cloud_error` or `error` there is no `"done"`; the stream just ends.
 - POST_PROCESS runs **after** `"done"` but **before** the HTTP stream closes. The browser's
-  `done` handler only breaks the inner loop (script.js:172-173), so the browser keeps reading
+  `done` handler only breaks the inner loop (script.js:182-183), so the browser keeps reading
   until fact extraction has finished and only then re-enables the input.
 - Constant names (e.g. `MAX_RECENT_MESSAGES`) are in `config.py` or on the class; values are
   not copied here.
@@ -25,7 +25,7 @@ sequenceDiagram
     participant O as ChatOrchestrator
     participant G as MemoryGatekeeper
     participant W as WebSearchService
-    participant T as Tavily API
+    participant T as Search API<br/>Ollama or Tavily
     participant R as HybridRetriever
     participant Q as VectorStore + Qdrant
     participant S as HeuristicReranker
@@ -35,7 +35,7 @@ sequenceDiagram
     participant M as MemoryService
 
     J->>B: types a message, presses Send
-    B->>F: POST /chat {message, mode, search_mode, model, conversation_id, history}
+    B->>F: POST /chat {message, mode, search_mode, thinking, model, conversation_id, history}
     alt saved chat (conversation_id set)
         F->>DB: Message.query last MAX_RECENT_MESSAGES
         DB-->>F: recent messages
@@ -59,11 +59,11 @@ sequenceDiagram
     alt search_mode "off", or "auto" and memory_need is not WEB_SEARCH
         Note over O: skipped, web_results stays None
     else search_mode "on", or "auto" and memory_need is WEB_SEARCH
-        alt is_available (WEB_SEARCH_ENABLED and TAVILY_API_KEY)
+        alt is_available (WEB_SEARCH_ENABLED and the key for WEB_SEARCH_PROVIDER)
             O-)B: SSE {"searching": true}
-            B->>B: showSearchingIndicator()
+            B->>B: showStatusIndicator("Searching the web…")
             O->>W: search(retrieval_keys joined, or the raw message)
-            W->>T: POST api.tavily.com/search (requests, WEB_SEARCH_TIMEOUT)
+            W->>T: POST ollama.com/api/web_search or api.tavily.com/search (WEB_SEARCH_TIMEOUT)
             T-->>W: results
             W-->>O: {results, query, result_count, error}, never raises
         else not available
@@ -72,7 +72,7 @@ sequenceDiagram
     end
 
     Note over O,Q: Stage 3 RETRIEVE
-    alt memory_need is SEMANTIC or MULTI
+    alt memory_need is SEMANTIC, MULTI or PROFILE
         O->>Q: store.count()
         alt store is empty
             Note over O: 0 candidates
@@ -87,7 +87,7 @@ sequenceDiagram
             Note over R: BM25 scores (rank_bm25), then RRF fusion
             R-->>O: candidates with dense, sparse and fused scores
         end
-    else NONE, RECENT, PROFILE or WEB_SEARCH
+    else NONE, RECENT or WEB_SEARCH
         Note over O: skipped, no candidates
     end
 
@@ -114,12 +114,17 @@ sequenceDiagram
     C-->>O: assembled prompt (exception: minimal "User: ... Assistant:" prompt)
 
     Note over O,X: Stage 6 GENERATE, model from _resolve_llm(model), unknown name falls back to local
-    alt local model (Gemma 3 4B or EXTRA_LOCAL_MODELS)
-        O->>L: generate(prompt, stream=True)
+    alt local model (CHAT_MODEL or EXTRA_LOCAL_MODELS)
+        O->>L: generate(prompt, stream=True), plus think=true/false if supports_thinking
+        opt thinking on and the model starts reasoning
+            L-->>O: THINKING_STARTED, the reasoning itself is dropped
+            O-)B: SSE {"thinking": true}
+            B->>B: showStatusIndicator("Thinking…")
+        end
         loop each chunk
             L-->>O: token
             O-)B: SSE {"token": "..."}
-            B->>B: removeSearchingIndicator(), appendToStreamingMessage()
+            B->>B: removeStatusIndicator(), appendToStreamingMessage()
         end
         Note over L,O: an Ollama failure does not raise: it arrives as a token "[Error: ...]"
         O-)B: SSE {"done": true}
@@ -164,7 +169,7 @@ sequenceDiagram
     F->>F: _record_pipeline_run() in finally, adds a dashboard entry
     F--)B: HTTP stream closes
 
-    Note over B,F: After the stream closes (script.js:179-208)
+    Note over B,F: After the stream closes (script.js:189-218)
     B->>B: push user and assistant turns to conversationHistory
     opt saved chat
         B->>F: POST /message {role: "user"}
@@ -178,4 +183,4 @@ sequenceDiagram
 ```
 
 Not shown: a non-cloud exception that escapes `process_message` itself (outside a stage's own
-handler) is caught in `main.chat` and sent as `{"error": ...}` (main.py:259-262).
+handler) is caught in `main.chat` and sent as `{"error": ...}` (main.py:262-265).

@@ -1,6 +1,6 @@
 """Unit tests for WebSearchService.
 
-WebSearchService wraps the Tavily API for web search. All tests mock
+WebSearchService wraps the Ollama web search API or Tavily. All tests mock
 requests.post() to avoid real HTTP calls. The service is designed to
 never raise — errors are returned in the result dict (fail-open pattern).
 
@@ -66,6 +66,8 @@ def service():
         mock_config.WEB_SEARCH_MAX_TOTAL_CHARS = 1500
         mock_config.WEB_SEARCH_TIMEOUT = 10
         mock_config.WEB_SEARCH_DEPTH = "basic"
+        mock_config.WEB_SEARCH_PROVIDER = "tavily"
+        mock_config.OLLAMA_API_KEY = ""
         svc = WebSearchService()
     return svc
 
@@ -81,6 +83,8 @@ def no_key_service():
         mock_config.WEB_SEARCH_MAX_TOTAL_CHARS = 1500
         mock_config.WEB_SEARCH_TIMEOUT = 10
         mock_config.WEB_SEARCH_DEPTH = "basic"
+        mock_config.WEB_SEARCH_PROVIDER = "tavily"
+        mock_config.OLLAMA_API_KEY = ""
         svc = WebSearchService()
     return svc
 
@@ -107,6 +111,8 @@ class TestIsAvailable:
             mock_config.WEB_SEARCH_MAX_TOTAL_CHARS = 1500
             mock_config.WEB_SEARCH_TIMEOUT = 10
             mock_config.WEB_SEARCH_DEPTH = "basic"
+            mock_config.WEB_SEARCH_PROVIDER = "tavily"
+            mock_config.OLLAMA_API_KEY = ""
             svc = WebSearchService()
         assert svc.is_available is False
 
@@ -314,3 +320,98 @@ class TestFormatSourcesForResponse:
         }
         output = service.format_sources_for_response(search_results)
         assert "[O'Brien & Sons — Latest](https://example.com)" in output
+
+
+# ---------------------------------------------------------------------------
+# Ollama provider
+# ---------------------------------------------------------------------------
+
+def _make_service(provider, ollama_key="", tavily_key=""):
+    with patch("app.services.web_search.config") as mock_config:
+        mock_config.WEB_SEARCH_PROVIDER = provider
+        mock_config.OLLAMA_API_KEY = ollama_key
+        mock_config.OLLAMA_WEB_SEARCH_URL = "https://ollama.com/api/web_search"
+        mock_config.TAVILY_API_KEY = tavily_key
+        mock_config.WEB_SEARCH_ENABLED = True
+        mock_config.WEB_SEARCH_MAX_RESULTS = 3
+        mock_config.WEB_SEARCH_MAX_CHARS_PER_RESULT = 500
+        mock_config.WEB_SEARCH_MAX_TOTAL_CHARS = 1500
+        mock_config.WEB_SEARCH_TIMEOUT = 10
+        mock_config.WEB_SEARCH_DEPTH = "basic"
+        return WebSearchService()
+
+
+class TestOllamaProvider:
+    """WEB_SEARCH_PROVIDER=ollama calls ollama.com/api/web_search with a Bearer key."""
+
+    @patch("app.services.web_search.requests.post")
+    def test_request_shape(self, mock_post):
+        mock_post.return_value = _tavily_response(SAMPLE_RESULTS)
+        svc = _make_service("ollama", ollama_key="ollama-test-key")
+
+        svc.search("UK election results")
+
+        args, kwargs = mock_post.call_args
+        assert args[0] == "https://ollama.com/api/web_search"
+        assert kwargs["headers"] == {"Authorization": "Bearer ollama-test-key"}
+        assert kwargs["json"] == {"query": "UK election results", "max_results": 3}
+        assert kwargs["timeout"] == 10
+        assert "api_key" not in kwargs["json"]
+
+    @patch("app.services.web_search.requests.post")
+    def test_results_are_mapped(self, mock_post):
+        mock_post.return_value = _tavily_response(SAMPLE_RESULTS)
+        svc = _make_service("ollama", ollama_key="k")
+
+        result = svc.search("q")
+
+        assert result["error"] is None
+        assert result["result_count"] == 3
+        assert result["results"][1] == SAMPLE_RESULTS[1]
+
+    @patch("app.services.web_search.requests.post")
+    def test_timeout_returns_error_dict(self, mock_post):
+        mock_post.side_effect = requests.exceptions.Timeout("timed out")
+        svc = _make_service("ollama", ollama_key="k")
+
+        result = svc.search("q")
+
+        assert "timed out" in result["error"].lower()
+        assert result["results"] == []
+
+    @patch("app.services.web_search.requests.post")
+    def test_invalid_json_returns_error_dict(self, mock_post):
+        resp = _tavily_response()
+        resp.json.side_effect = ValueError("bad json")
+        mock_post.return_value = resp
+        svc = _make_service("ollama", ollama_key="k")
+
+        result = svc.search("q")
+
+        assert result["error"] == "bad json"
+        assert result["results"] == []
+
+    @patch("app.services.web_search.requests.post")
+    def test_missing_key_makes_no_request(self, mock_post):
+        svc = _make_service("ollama", ollama_key="", tavily_key="tvly-key")
+
+        assert svc.is_available is False
+        result = svc.search("q")
+
+        assert result["error"] is not None
+        mock_post.assert_not_called()
+
+
+class TestProviderSelection:
+    def test_tavily_uses_tavily_key(self):
+        svc = _make_service("tavily", ollama_key="", tavily_key="tvly-key")
+        assert svc.is_available is True
+        assert svc.api_url == "https://api.tavily.com/search"
+
+    def test_ollama_ignores_tavily_key(self):
+        svc = _make_service("ollama", ollama_key="", tavily_key="tvly-key")
+        assert svc.is_available is False
+
+    def test_unknown_provider_is_unavailable(self):
+        svc = _make_service("google", ollama_key="k", tavily_key="t")
+        assert svc.is_available is False

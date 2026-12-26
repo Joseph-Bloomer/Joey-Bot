@@ -10,11 +10,12 @@ Vanilla JS, no build step.
 - `currentMode`: normal / concise / logic (response-style prefix)
 - `currentModel` / `defaultModelName`: selected registry display name / the local model's name
 - `currentSearchMode`: "off" / "auto" / "on"
+- `currentThinking`: true / false; the server ignores it for models without `supports_thinking`
 
 ## Sending and streaming
-`sendMessage()` POSTs `/chat` with `message, mode, search_mode, model, conversation_id,
-history`, then reads the SSE stream (contract in the root CLAUDE.md):
-- `searching` → `showSearchingIndicator()`; the first `token` removes it
+`sendMessage()` POSTs `/chat` with `message, mode, search_mode, thinking, model,
+conversation_id, history`, then reads the SSE stream (contract in the root CLAUDE.md):
+- `searching` / `thinking` → `showStatusIndicator()`; the first `token` removes it
 - `token` → `appendToStreamingMessage()`; raw text accumulates in `streamingRawText[id]`
 - `cloud_error` → `showCloudErrorFallback()`; `error` → `updateStreamingMessage(..., isError)`
 After the stream ends it appends both turns to `conversationHistory`. For saved chats it
@@ -23,11 +24,13 @@ also persists them via `POST /message`, which can trigger server-side auto-summa
 ## Key functions
 - Model selector: `loadAvailableModels()` (fills the dropdown from `/api/available-models`,
   selects the local model), `setModel()` (client-side only; also dismisses cloud errors),
-  `updateCloudIndicator()` (shows the "Cloud" badge for non-local models)
+  `updateCloudIndicator()` (shows the "Cloud" badge for non-local models),
+  `updateThinkingToggle()` (shows the Thinking toggle only for models that support it)
 - Cloud errors: `showCloudErrorFallback()` replaces the reply with a typed label
   (auth / rate limit / network / unknown), a message suggesting switching to the local
   model or trying again, and a Dismiss button. `dismissCloudError()`, `dismissAllCloudErrors()`
-- Toggles: `setMode()`, `setSearchMode()` (Off/Auto/On segmented control in the input footer)
+- Toggles: `setMode()`, `setSearchMode()` (Off/Auto/On) and `setThinking()` (Off/On), segmented
+  controls in the input footer
 - `formatText()`: escapes HTML, then renders a small markdown subset (`* ` bullets, bold,
   italic, `[text](http...)` links)
 - Usage: token speed tracking while streaming; `logTokenUsage()` → `POST /token-usage`

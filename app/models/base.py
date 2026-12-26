@@ -12,6 +12,9 @@ class BaseLLM(ABC):
     enabling easy switching between different LLM backends (Ollama, OpenAI, etc.).
     """
 
+    # True if generate() accepts think=True/False (see OllamaWrapper)
+    supports_thinking: bool = False
+
     @abstractmethod
     def generate(
         self,

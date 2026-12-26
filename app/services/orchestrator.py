@@ -8,6 +8,7 @@ from typing import Any
 import config
 from app.data.database import Conversation
 from app.models.cloud_wrapper import CloudGenerationError
+from app.models.ollama_wrapper import THINKING_STARTED
 from app.prompts import get_mode_prefix
 from app.services.web_search import WebSearchService
 from utils.logger import get_logger
@@ -59,6 +60,7 @@ class ChatOrchestrator:
         mode: str = "normal",
         search_mode: str = "auto",
         model: str | None = None,
+        thinking: bool = False,
     ) -> Generator[str]:
         """
         Run the full pipeline and yield SSE-formatted tokens.
@@ -70,9 +72,11 @@ class ChatOrchestrator:
             mode: Response mode (normal/concise/logic).
             search_mode: Web search mode — "off", "auto", or "on".
             model: Display name of the model to use for generation (None = local).
+            thinking: Let the model reason before replying. Ignored by models
+                without supports_thinking.
 
         Yields:
-            SSE data strings: {"token": "..."}, {"searching": true},
+            SSE data strings: {"token": "..."}, {"searching": true}, {"thinking": true},
             {"cloud_error": true, ...}, and {"done": true}.
         """
         ctx: dict[str, Any] = {
@@ -82,6 +86,7 @@ class ChatOrchestrator:
             "mode": mode,
             "search_mode": search_mode,
             "model": model,
+            "thinking": thinking,
             "classification": {},
             "candidates": [],
             "scored_candidates": [],
@@ -210,7 +215,8 @@ class ChatOrchestrator:
         t0 = time.perf_counter()
         memory_need = ctx["classification"].get("memory_need", "SEMANTIC")
 
-        if memory_need not in ("SEMANTIC", "MULTI"):
+        # PROFILE too: facts about the user are stored as semantic memories
+        if memory_need not in ("SEMANTIC", "MULTI", "PROFILE"):
             ctx["candidates"] = []
             elapsed = (time.perf_counter() - t0) * 1000
             ctx["timings"]["retrieve"] = elapsed
@@ -393,11 +399,17 @@ class ChatOrchestrator:
     def _stage_generate(self, ctx: dict[str, Any]) -> Generator[str]:
         t0 = time.perf_counter()
         llm = self._resolve_llm(ctx.get("model"))
+        kwargs: dict[str, Any] = {}
+        if llm.supports_thinking is True:
+            kwargs["think"] = bool(ctx.get("thinking"))
         try:
             token_generator = llm.generate(
-                ctx["assembled_prompt"], stream=True
+                ctx["assembled_prompt"], stream=True, **kwargs
             )
             for token in token_generator:
+                if token == THINKING_STARTED:
+                    yield f"data: {json.dumps({'thinking': True})}\n\n"
+                    continue
                 ctx["response_text"] += token
                 yield f"data: {json.dumps({'token': token})}\n\n"
 
