@@ -437,7 +437,8 @@ body {
     overflow: hidden;
 }
 
-.search-btn {
+.search-btn,
+.think-btn {
     padding: 5px 12px;
     background: transparent;
     border: none;
@@ -448,11 +449,13 @@ body {
     transition: all 0.2s;
 }
 
-.search-btn:hover {
+.search-btn:hover,
+.think-btn:hover {
     background: #f0f0f0;
 }
 
-.search-btn.active {
+.search-btn.active,
+.think-btn.active {
     background: #19c37d;
     color: #fff;
 }

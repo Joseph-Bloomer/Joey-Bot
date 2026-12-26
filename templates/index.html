@@ -99,6 +99,13 @@
                             <button onclick="setSearchMode('on')" class="search-btn" id="search-on">On</button>
                         </div>
                     </div>
+                    <div class="search-toggle" id="think-toggle" style="display:none">
+                        <span class="search-toggle-label">Thinking</span>
+                        <div class="search-toggle-group">
+                            <button onclick="setThinking(false)" class="think-btn active" id="think-off">Off</button>
+                            <button onclick="setThinking(true)" class="think-btn" id="think-on">On</button>
+                        </div>
+                    </div>
                     <div class="token-speed" id="token-speed">
                         <span class="token-speed-value" id="token-speed-value">0</span>
                         <span class="token-speed-label">tok/s</span>

@@ -12,8 +12,9 @@ workspace "Joey-Bot" "Local-first Flask chatbot with three-tier memory and a det
     model {
         joseph = person "Joseph" "Single user. Chats in the browser and watches pipeline runs on /dashboard."
 
-        gemini = softwareSystem "Gemini API (via LiteLLM)" "Google Gemini cloud models. Only registered when GEMINI_API_KEY is set (main.py:56-67)." "External"
-        tavily = softwareSystem "Tavily" "Web search API, api.tavily.com/search (app/services/web_search.py:28)." "External"
+        gemini = softwareSystem "Gemini API (via LiteLLM)" "Google Gemini cloud models. Only registered when GEMINI_API_KEY is set (main.py:58-69)." "External"
+        ollamaSearch = softwareSystem "Ollama web search" "Hosted web search API, ollama.com/api/web_search. Default WEB_SEARCH_PROVIDER (app/services/web_search.py)." "External"
+        tavily = softwareSystem "Tavily" "Web search API, api.tavily.com/search. Used when WEB_SEARCH_PROVIDER=tavily (app/services/web_search.py)." "External"
 
         joeybot = softwareSystem "Joey-Bot" "Chatbot with recent-message, semantic (Qdrant) and rolling-summary memory." {
 
@@ -23,7 +24,7 @@ workspace "Joey-Bot" "Local-first Flask chatbot with three-tier memory and a det
                 routes = component "Routes and wiring" "Flask route handlers, model registry, _record_pipeline_run (main.py)." "Flask"
                 orchestrator = component "ChatOrchestrator" "Deterministic 7-stage pipeline; each stage fails open and records (stage, error, fallback) (app/services/orchestrator.py)." "Python"
                 gatekeeper = component "MemoryGatekeeper" "CLASSIFY: labels memory need NONE/RECENT/SEMANTIC/PROFILE/MULTI/WEB_SEARCH (app/services/gatekeeper.py)." "Python + local LLM"
-                webSearch = component "WebSearchService" "WEB_SEARCH: Tavily search; never raises; results used for one prompt only (app/services/web_search.py)." "Python, requests"
+                webSearch = component "WebSearchService" "WEB_SEARCH: Ollama or Tavily search; never raises; results used for one prompt only (app/services/web_search.py)." "Python, requests"
                 retrieval = component "HybridRetriever" "RETRIEVE: dense Qdrant search + in-memory BM25, fused with RRF (app/services/retrieval.py)." "Python, rank_bm25"
                 reranker = component "HeuristicReranker" "SCORE: weighted heuristic scoring, no LLM (app/services/reranker.py)." "Python"
                 chatService = component "ChatService" "BUILD_CONTEXT prompt assembly, rolling summaries, saving chats (app/services/chat_service.py)." "Python"
@@ -33,17 +34,18 @@ workspace "Joey-Bot" "Local-first Flask chatbot with three-tier memory and a det
                 dataLayer = component "Data layer" "SQLAlchemy models (app/data/database.py) and the Qdrant wrapper VectorStore (app/data/vector_store.py)." "Flask-SQLAlchemy, qdrant-client"
             }
 
-            scheduler = container "APScheduler lifecycle jobs" "BackgroundScheduler started in main.py when LIFECYCLE_ENABLED: three interval jobs (decay, consolidate, prune). Runs in a thread inside the Flask process (main.py:196-211)." "APScheduler" "Job"
+            scheduler = container "APScheduler lifecycle jobs" "BackgroundScheduler started in main.py when LIFECYCLE_ENABLED: three interval jobs (decay, consolidate, prune). Runs in a thread inside the Flask process (main.py:198-213)." "APScheduler" "Job"
 
             sqlite = container "SQLite" "instance/joeybot.db: conversations, messages, user profile, token usage (app/data/database.py)." "SQLite" "Database"
             qdrant = container "Qdrant" "instance/vectordb/: semantic memories, collection QDRANT_COLLECTION_NAME, cosine distance. Local (embedded) mode inside the Flask process, no server (app/data/vector_store.py:36)." "qdrant-client, local mode" "Database"
-            ollama = container "Ollama" "Local model server on localhost:11434: gemma3:4b (chat, classification, extraction), nomic-embed-text (embeddings), plus EXTRA_LOCAL_MODELS for chat." "Ollama" "Model"
+            ollama = container "Ollama" "Local model server on localhost:11434: Qwen 3.8 27B as CHAT_MODEL (chat, classification, extraction, summaries), nomic-embed-text (embeddings), plus EXTRA_LOCAL_MODELS for chat." "Ollama" "Model"
         }
 
         # ---------------- System context ----------------
         joseph -> joeybot "Chats, picks a model and search mode, saves conversations"
         joeybot -> gemini "Sends the assembled prompt and streams tokens back when a Gemini model is selected" "HTTPS via LiteLLM completion(stream=True)"
-        joeybot -> tavily "Searches the web when search_mode is on, or auto + WEB_SEARCH classification" "HTTPS POST, JSON"
+        joeybot -> ollamaSearch "Searches the web when search_mode is on, or auto + WEB_SEARCH classification" "HTTPS POST, JSON"
+        joeybot -> tavily "The same searches, when WEB_SEARCH_PROVIDER=tavily" "HTTPS POST, JSON"
 
         # ---------------- Containers ----------------
         joseph -> browser "Uses" "Web browser"
@@ -51,9 +53,10 @@ workspace "Joey-Bot" "Local-first Flask chatbot with three-tier memory and a det
         browser -> flaskApp "Loads and saves conversations, messages, profile, token usage; dashboard polls run history every 5 s; triggers lifecycle actions" "HTTP, JSON (fetch)"
         flaskApp -> sqlite "Reads and writes conversations, messages, profile, token usage" "SQLAlchemy"
         flaskApp -> qdrant "Stores, searches, updates and deletes memory vectors and payloads" "qdrant-client (in-process)"
-        flaskApp -> ollama "Generates chat, classification, extraction, summaries; computes embeddings" "HTTP via LiteLLM completion()/embedding(), api_base localhost:11434"
+        flaskApp -> ollama "Generates chat, classification, extraction, summaries; computes embeddings" "HTTP via LiteLLM completion()/embedding(), or /api/chat directly for THINKING_MODELS; localhost:11434"
         flaskApp -> gemini "Streams chat tokens for the selected cloud model; errors become cloud_error events" "HTTPS via LiteLLM"
-        flaskApp -> tavily "Web search for one prompt; results never stored" "HTTPS POST via requests"
+        flaskApp -> ollamaSearch "Web search for one prompt; results never stored" "HTTPS POST via requests"
+        flaskApp -> tavily "Web search for one prompt, when selected; results never stored" "HTTPS POST via requests"
         scheduler -> flaskApp "Runs decay / consolidate / prune on their intervals, inside the app context" "In-process thread"
 
         # ---------------- Components ----------------
@@ -69,7 +72,7 @@ workspace "Joey-Bot" "Local-first Flask chatbot with three-tier memory and a det
 
         orchestrator -> gatekeeper "CLASSIFY: classify(message, recent messages)" "Python call"
         orchestrator -> webSearch "WEB_SEARCH: search(query); BUILD_CONTEXT: format_for_prompt()" "Python call"
-        orchestrator -> retrieval "RETRIEVE (SEMANTIC/MULTI only): search(bm25 query, embedding)" "Python call"
+        orchestrator -> retrieval "RETRIEVE (SEMANTIC/MULTI/PROFILE only): search(bm25 query, embedding)" "Python call"
         orchestrator -> reranker "SCORE: rerank(candidates) when RERANKER_ENABLED" "Python call"
         orchestrator -> chatService "BUILD_CONTEXT: get_user_profile_context(), build_prompt()" "Python call"
         orchestrator -> memoryService "POST_PROCESS: process_semantic_memory() for saved conversations" "Python call"
@@ -77,6 +80,7 @@ workspace "Joey-Bot" "Local-first Flask chatbot with three-tier memory and a det
         orchestrator -> dataLayer "store.count(); Conversation.rolling_summary; POST_PROCESS store.get_memory()/update_metadata()" "Python call, SQLAlchemy"
 
         gatekeeper -> modelWrappers "generate_json(memory_classification prompt), always the local model" "Python call"
+        webSearch -> ollamaSearch "POST ollama.com/api/web_search with query, max results" "HTTPS via requests"
         webSearch -> tavily "POST api.tavily.com/search with query, depth, max results" "HTTPS via requests"
         retrieval -> dataLayer "store.count()/search() for dense results; store.get_all() to build the BM25 corpus" "Python call"
         chatService -> modelWrappers "generate() for rolling summaries; generate_json() for title + summary (local model)" "Python call"
@@ -90,7 +94,7 @@ workspace "Joey-Bot" "Local-first Flask chatbot with three-tier memory and a det
         memoryLifecycle -> retrieval "build_bm25_index() after each merged cluster and after pruning" "Python call"
         memoryLifecycle -> dataLayer "add_memory(), set_payload_by_point_id(), delete_by_point_id()" "Python call"
         memoryLifecycle -> qdrant "scroll() and set_payload() directly on store.client, bypassing VectorStore methods" "qdrant-client"
-        modelWrappers -> ollama "completion()/embedding() through LiteLLM; GET /api/tags and POST /api/generate (unload) directly" "HTTP"
+        modelWrappers -> ollama "completion()/embedding() through LiteLLM; POST /api/chat (THINKING_MODELS), GET /api/tags and POST /api/generate (unload) directly" "HTTP"
         modelWrappers -> gemini "completion(stream=True) through LiteLLM with the provider key; exact endpoint chosen inside LiteLLM (?)" "HTTPS"
         dataLayer -> sqlite "db.Model classes, db.session; create_all() + one ALTER TABLE migration at start-up" "Flask-SQLAlchemy"
         dataLayer -> qdrant "upsert, query_points, retrieve, set_payload, delete, scroll, count" "qdrant-client, local mode"

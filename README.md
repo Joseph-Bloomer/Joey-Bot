@@ -1,19 +1,22 @@
 # Joey-Bot
-A Flask chatbot with long-term memory, running locally on Gemma 3 4B via Ollama.
-Optional extras: Gemini 3.5 Flash as a cloud model and Tavily web search.
+A Flask chatbot with long-term memory, running locally on Qwen 3.8 27B via Ollama.
+Optional extras: Gemini 3.5 Flash as a cloud model and web search.
 
 ## Features
-- **Local first:** chat runs on `gemma3:4b`; embeddings, memory classification and fact
+- **Local first:** chat runs on `huihui_ai/Qwen3.8-abliterated`; embeddings, memory classification and fact
   extraction always stay local (`nomic-embed-text`), so the app works with no API keys.
 - **Three-tier memory:** recent messages, semantic memories in a local Qdrant store
   (hybrid dense + BM25 search), and a rolling per-conversation summary. Memories decay,
   consolidate and are pruned in the background.
-- **Extra local model:** Gemma 4 E4B (`gemma4:e4b`) is also in the model dropdown for chat.
-  Classification, memory extraction and embeddings still use Gemma 3 4B. Add more in
-  `EXTRA_LOCAL_MODELS` in `config.py`.
+- **One local model:** Qwen 3.8 27B (about 17 GB) handles chat, classification, memory
+  extraction and summaries, so Ollama never has to swap models. It has a Thinking on/off
+  toggle for chat. Expect slow replies without a dedicated GPU, and keep about 19 GB of memory
+  free when it loads. To use another model, change `CHAT_MODEL` in `config.py`, and list it in
+  `THINKING_MODELS` if it can think.
 - **Optional cloud model:** pick Gemini 3.5 Flash from the model dropdown when
   `GEMINI_API_KEY` is set. Errors are shown explicitly, never hidden by a silent fallback.
-- **Optional web search:** Off / Auto / On toggle, using Tavily when `TAVILY_API_KEY` is set.
+- **Optional web search:** Off / Auto / On toggle, using Ollama web search when
+  `OLLAMA_API_KEY` is set, or Tavily with `WEB_SEARCH_PROVIDER=tavily` and `TAVILY_API_KEY`.
   Results are used for one answer only and never stored.
 - **Pipeline dashboard:** `/dashboard` shows each message's 7-stage run (classify,
   web search, retrieve, score, build context, generate, post-process).
@@ -22,15 +25,15 @@ Optional extras: Gemini 3.5 Flash as a cloud model and Tavily web search.
 1. Install [Ollama](https://ollama.com) and start it: `ollama serve`
 2. Pull the models:
    ```bash
-   ollama pull gemma3:4b
+   ollama pull huihui_ai/Qwen3.8-abliterated   # 17 GB
    ollama pull nomic-embed-text
-   ollama pull gemma4:e4b        # optional: Gemma 4 E4B chat option
    ```
 3. Install dependencies:
    ```bash
    pip install -r requirements.txt
    ```
-4. Optional: copy `.env.example` to `.env` and add `GEMINI_API_KEY` and/or `TAVILY_API_KEY`.
+4. Optional: copy `.env.example` to `.env` and add `OLLAMA_API_KEY` (web search)
+   and/or `GEMINI_API_KEY`.
 5. Run the app and open http://localhost:5000:
    ```bash
    python main.py
@@ -40,7 +43,7 @@ Optional extras: Gemini 3.5 Flash as a cloud model and Tavily web search.
 ## Tests
 ```bash
 python -m pytest tests/unit -q              # unit tests, no Ollama needed
-python -m pytest tests/test_gatekeeper.py   # live tests, need Ollama + gemma3:4b
+python -m pytest tests/test_gatekeeper.py   # live tests, need Ollama + CHAT_MODEL
 pip install -r requirements-dev.txt         # dev tools (ruff)
 python -m ruff check .
 ```

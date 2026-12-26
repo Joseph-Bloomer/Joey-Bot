@@ -8,7 +8,7 @@ Generated on **2026-12-05** from commit **`a46bdbe235b53cb75fca20140924e7cf6b568
 
 | File | Question it answers |
 |---|---|
-| [`workspace.dsl`](workspace.dsl), System Context view | Who uses Joey-Bot, and which outside services (Gemini, Tavily) does it call? |
+| [`workspace.dsl`](workspace.dsl), System Context view | Who uses Joey-Bot, and which outside services (Gemini, Ollama web search, Tavily) does it call? |
 | [`workspace.dsl`](workspace.dsl), Container view | Which processes and stores make up Joey-Bot (browser, Flask, SQLite, Qdrant, Ollama, scheduler), and how do they talk? |
 | [`workspace.dsl`](workspace.dsl), Component view | Which service inside the Flask app calls which, and which one touches each external system? |
 | [`sequence-chat.md`](sequence-chat.md) | What happens, stage by stage, when one message is sent to `POST /chat`, and when is each SSE event sent? |
@@ -27,7 +27,7 @@ diagrams were checked against.
 | `calls.txt` | Function-level call graph for `app/services/` and `main.py`, with call sites | `scripts/arch_extract.py` (ast) |
 | `calls.svg` | `calls.txt` rolled up to class or module level | `scripts/arch_extract.py` |
 | `pyan-calls.txt` | pyan3's call graph, as a baseline | pyan3 2.9.0 |
-| `externals.txt` | Every call into SQLite, Qdrant, LiteLLM, requests (Ollama and Tavily), APScheduler, rank_bm25 | `scripts/arch_extract.py` |
+| `externals.txt` | Every call into SQLite, Qdrant, LiteLLM, requests (Ollama, Ollama web search and Tavily), APScheduler, rank_bm25 | `scripts/arch_extract.py` |
 | `routes.txt` | Flask routes in `main.py` and what each handler calls | `scripts/arch_extract.py` |
 
 pyan3 cannot resolve calls on injected objects (`self.gatekeeper.classify()`,

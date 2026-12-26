@@ -6,9 +6,9 @@ reached through the manual `POST /memory-lifecycle {"action": "full"}` from the 
 Generated from commit `a46bdbe`; arrows are checked against `generated/calls.txt` and the
 cited lines.
 
-- Scheduler set-up: main.py:196-217, started at import time when `LIFECYCLE_ENABLED`.
+- Scheduler set-up: main.py:198-219, started at import time when `LIFECYCLE_ENABLED`.
   Each job runs `_run_lifecycle_task()` inside `app.app_context()` and logs any exception
-  (main.py:186-194).
+  (main.py:188-196).
 - The lifecycle never runs during a chat request. It uses the local model only, through
   `memory_service.llm` (memory_lifecycle.py:295, :305).
 - Thresholds and weights are `MemoryLifecycle` class attributes or `config.LIFECYCLE_*` /

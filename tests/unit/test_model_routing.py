@@ -15,7 +15,10 @@ Run from the project root:
 import json
 from unittest.mock import MagicMock, patch
 
+import pytest
+
 from app.models.cloud_wrapper import CloudGenerationError, CloudWrapper
+from app.models.ollama_wrapper import THINKING_STARTED
 from app.services.orchestrator import ChatOrchestrator
 
 # ---------------------------------------------------------------------------
@@ -152,6 +155,61 @@ class TestOrchestratorGeneration:
         list(orch._stage_generate(ctx))
 
         local.generate.assert_called_once()
+
+    def _generate_ctx(self, **extra):
+        return {"model": None, "assembled_prompt": "Hello", "response_text": "",
+                "errors": [], "timings": {}, **extra}
+
+    def test_thinking_passed_to_model_that_supports_it(self):
+        local = _make_mock_llm("local")
+        local.supports_thinking = True
+        local.generate.return_value = iter([THINKING_STARTED, "reply"])
+        ctx = self._generate_ctx(thinking=True)
+
+        events = list(_make_orchestrator(local_llm=local)._stage_generate(ctx))
+
+        assert local.generate.call_args.kwargs["think"] is True
+        assert [json.loads(e[6:]) for e in events] == [
+            {"thinking": True}, {"token": "reply"}, {"done": True},
+        ]
+        assert ctx["response_text"] == "reply"
+
+    def test_thinking_off_is_sent_explicitly(self):
+        """Models that can think do so by default, so off must be passed on."""
+        local = _make_mock_llm("local")
+        local.supports_thinking = True
+        local.generate.return_value = iter(["reply"])
+
+        list(_make_orchestrator(local_llm=local)._stage_generate(self._generate_ctx(thinking=False)))
+
+        assert local.generate.call_args.kwargs["think"] is False
+
+    def test_thinking_not_passed_to_model_without_support(self):
+        local = _make_mock_llm("local")
+        local.supports_thinking = False
+        local.generate.return_value = iter(["reply"])
+
+        list(_make_orchestrator(local_llm=local)._stage_generate(self._generate_ctx(thinking=True)))
+
+        assert "think" not in local.generate.call_args.kwargs
+
+
+class TestRetrieveRunsFor:
+    @pytest.mark.parametrize(("memory_need", "searches"), [
+        ("SEMANTIC", True), ("MULTI", True), ("PROFILE", True),
+        ("NONE", False), ("RECENT", False), ("WEB_SEARCH", False),
+    ])
+    def test_memory_need(self, memory_need, searches):
+        orch = _make_orchestrator()
+        orch.memory_service.store.count.return_value = 1
+        orch.retriever.search.return_value = []
+        ctx = {"classification": {"memory_need": memory_need, "retrieval_keys": []},
+               "user_message": "What is my favourite language?", "errors": [], "timings": {}}
+
+        orch._stage_retrieve(ctx)
+
+        assert orch.retriever.search.called is searches
+        assert ctx["errors"] == []
 
 
 # ---------------------------------------------------------------------------

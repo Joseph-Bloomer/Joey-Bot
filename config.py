@@ -10,7 +10,9 @@ load_dotenv()  # Load .env file if it exists
 OLLAMA_BASE_URL = "http://localhost:11434/api"
 
 # Model configuration
-CHAT_MODEL = "gemma3:4b"
+# One local model does everything (chat, classification, extraction, summaries). It is too
+# big to share memory with a second chat model, so Ollama would swap them on every message.
+CHAT_MODEL = "huihui_ai/Qwen3.8-abliterated"
 EMBEDDING_MODEL = "nomic-embed-text"
 
 # LiteLLM model strings (prefixed for provider routing)
@@ -99,21 +101,34 @@ CLOUD_MODELS = {
     },
 }
 CLOUD_ENABLED = any(os.environ.get(m["api_key_env"], "") for m in CLOUD_MODELS.values())
-LOCAL_MODEL_DISPLAY_NAME = "Gemma 3 4B (Local)"
+LOCAL_MODEL_DISPLAY_NAME = "Qwen 3.8 27B (Local)"
 
 # Extra local Ollama models offered in the model dropdown (display name -> Ollama tag).
 # Chat generation only: classification, extraction and embeddings always use
 # CHAT_MODEL and EMBEDDING_MODEL above. Pull each tag first (`ollama pull <tag>`).
-EXTRA_LOCAL_MODELS = {
-    "Gemma 4 E4B (Local)": "gemma4:e4b",
-}
+# If an extra model can't fit in memory next to CHAT_MODEL, using it means slow reloads.
+EXTRA_LOCAL_MODELS: dict[str, str] = {}
+
+# Ollama tags that support the Thinking toggle. Ollama rejects think=true for models
+# without the "thinking" capability (check with `ollama show <tag>`), so only list those.
+THINKING_MODELS = {"huihui_ai/Qwen3.8-abliterated"}
+
+# Limits for THINKING_MODELS, which are called straight through Ollama's /api/chat.
+# Every call uses the same num_ctx: Ollama reloads the model when it changes.
+OLLAMA_NUM_CTX = 8192                  # Context window (tokens): prompt + thinking + reply
+CHAT_MAX_TOKENS = 1024                 # Max tokens with thinking off (replies, summaries, JSON)
+THINKING_MAX_TOKENS = 4096             # Max tokens with thinking on (reasoning counts too)
+OLLAMA_CHAT_TIMEOUT = 300              # Seconds to wait for the next chunk (or whole answer)
 LOCAL_MODEL_NAMES = {LOCAL_MODEL_DISPLAY_NAME, *EXTRA_LOCAL_MODELS}
 
 # --- Web Search ---
+WEB_SEARCH_PROVIDER = os.environ.get("WEB_SEARCH_PROVIDER", "ollama").lower()  # "ollama" or "tavily"
+OLLAMA_API_KEY = os.environ.get("OLLAMA_API_KEY", "")
+OLLAMA_WEB_SEARCH_URL = "https://ollama.com/api/web_search"
 TAVILY_API_KEY = os.environ.get("TAVILY_API_KEY", "")
 WEB_SEARCH_ENABLED = True                    # Master switch for web search feature
-WEB_SEARCH_MAX_RESULTS = 3                   # Number of results from Tavily
+WEB_SEARCH_MAX_RESULTS = 3                   # Number of results per search
 WEB_SEARCH_MAX_CHARS_PER_RESULT = 500        # Truncate each result's content
 WEB_SEARCH_MAX_TOTAL_CHARS = 1500            # Hard cap on total web content in prompt
-WEB_SEARCH_TIMEOUT = 10                      # Seconds before Tavily request times out
-WEB_SEARCH_DEPTH = "basic"                   # "basic" or "advanced" (advanced uses more API credits)
+WEB_SEARCH_TIMEOUT = 10                      # Seconds before a search request times out
+WEB_SEARCH_DEPTH = "basic"                   # Tavily only: "basic" or "advanced" (advanced uses more API credits)
