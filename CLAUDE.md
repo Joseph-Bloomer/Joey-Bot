@@ -10,11 +10,15 @@ Every message goes through a deterministic 7-stage pipeline in
 `app/services/orchestrator.py`; `/dashboard` shows each run.
 
 ## Running
+    python -m venv .venv      # first time only
+    .\.venv\Scripts\Activate.ps1   # every new terminal; or call .\.venv\Scripts\python.exe directly
     pip install -r requirements.txt
     ollama serve
     ollama pull huihui_ai/Qwen3.8-abliterated && ollama pull nomic-embed-text
     cp .env.example .env      # optional: GEMINI_API_KEY, OLLAMA_API_KEY, TAVILY_API_KEY
     python main.py            # http://localhost:5000
+Dependencies live in `.venv`, not the system Python: `No module named 'flask'` means it isn't
+active. The test and lint commands below need it too.
 `instance/joeybot.db` and `instance/vectordb/` are created on first run. Without a cloud
 key the cloud model is not registered; without the key for
 `WEB_SEARCH_PROVIDER` (`OLLAMA_API_KEY` by default) web search is unavailable. The app

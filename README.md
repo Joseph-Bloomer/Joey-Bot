@@ -28,19 +28,26 @@ Optional extras: Gemini 3.5 Flash as a cloud model and web search.
    ollama pull huihui_ai/Qwen3.8-abliterated   # 17 GB
    ollama pull nomic-embed-text
    ```
-3. Install dependencies:
-   ```bash
+3. Create a virtual environment, activate it and install dependencies:
+   ```powershell
+   python -m venv .venv
+   .\.venv\Scripts\Activate.ps1    # macOS/Linux: source .venv/bin/activate
    pip install -r requirements.txt
    ```
+   If PowerShell blocks the activation script, use `.\.venv\Scripts\python.exe` in place of
+   `python` in the commands here (and `.\.venv\Scripts\python.exe -m pip` for `pip`).
 4. Optional: copy `.env.example` to `.env` and add `OLLAMA_API_KEY` (web search)
    and/or `GEMINI_API_KEY`.
-5. Run the app and open http://localhost:5000:
+5. With the virtual environment active (activate it in each new terminal), run the app and
+   open http://localhost:5000:
    ```bash
    python main.py
    ```
+   `ModuleNotFoundError: No module named 'flask'` means the virtual environment isn't active.
    `instance/joeybot.db` (SQLite) and `instance/vectordb/` (Qdrant) are created on first run.
 
 ## Tests
+Run these with the virtual environment active:
 ```bash
 python -m pytest tests/unit -q              # unit tests, no Ollama needed
 python -m pytest tests/test_gatekeeper.py   # live tests, need Ollama + CHAT_MODEL
