@@ -2,6 +2,7 @@
 
 Vanilla JS, no build step.
 - `script.js` + `stlye.css` (typo is real): chat UI, served by `templates/index.html`
+- `markdown.js`: `formatText()`, loaded before `script.js`; no DOM access, so Node can test it
 - `dashboard.js` + `dashboard.css`: pipeline dashboard, served by `templates/dashboard.html`
 
 ## Chat state (`script.js`)
@@ -31,8 +32,9 @@ also persists them via `POST /message`, which can trigger server-side auto-summa
   model or trying again, and a Dismiss button. `dismissCloudError()`, `dismissAllCloudErrors()`
 - Toggles: `setMode()`, `setSearchMode()` (Off/Auto/On) and `setThinking()` (Off/On), segmented
   controls in the input footer
-- `formatText()`: escapes HTML, then renders a small markdown subset (`* ` bullets, bold,
-  italic, `[text](http...)` links)
+- `formatText()` (`markdown.js`): escapes HTML, then renders headings, nested lists, tables,
+  code, quotes, rules, bold/italic/strikethrough and `[text](http...)` links. It reruns on
+  every token, so half-finished markdown must render too. Tests: `tests/unit/test_markdown_js.py`
 - Usage: token speed tracking while streaming; `logTokenUsage()` → `POST /token-usage`
   with `model_name`; `loadUsageStats()` renders totals and per-model cards from `/usage-stats`
 - Conversations: `saveChat()` (`/save-chat`), `loadConversation()`, `deleteConversation()`,

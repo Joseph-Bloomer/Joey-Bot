@@ -7,7 +7,7 @@ end of the SSE stream, then the follow-up requests the browser makes. Generated 
 Reading notes:
 - SSE events are yielded by the orchestrator and relayed unchanged by `main.chat`'s
   `Response(stream_with_context(...))` (main.py:251-272). Each is `data: <json>\n\n`.
-- `"done"` is sent only after a generation that did not raise (orchestrator.py:416). After
+- `"done"` is sent only after a generation that did not raise (orchestrator.py:419). After
   `cloud_error` or `error` there is no `"done"`; the stream just ends.
 - POST_PROCESS runs **after** `"done"` but **before** the HTTP stream closes. The browser's
   `done` handler only breaks the inner loop (script.js:182-183), so the browser keeps reading

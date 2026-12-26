@@ -121,6 +121,7 @@ class OllamaWrapper(BaseLLM):
                 "messages": [{"role": "user", "content": prompt}],
                 "stream": stream,
                 "think": think,
+                "keep_alive": config.OLLAMA_KEEP_ALIVE,
                 "options": {
                     "temperature": temperature,
                     "num_ctx": config.OLLAMA_NUM_CTX,
@@ -180,7 +181,13 @@ class OllamaWrapper(BaseLLM):
                                    "replying. Try again with Thinking off.]")
         except Exception as e:  # model boundary: callers rely on "never raises"
             logger.warning("Streaming error: %s", e, exc_info=True)
-            yield f"[Error: {e}]"
+            # A stall mid-stream arrives as a ConnectionError, not a Timeout
+            if isinstance(e, requests.exceptions.Timeout) or "timed out" in str(e).lower():
+                yield (f"[Error: Ollama sent nothing for {config.OLLAMA_CHAT_TIMEOUT} seconds. "
+                       "The model may be stuck loading, often because memory is low. "
+                       "Close some apps and try again.]")
+            else:
+                yield f"[Error: {e}]"
 
     def _error_generator(self, error: str) -> Generator[str]:
         """Generate error message for streaming mode."""

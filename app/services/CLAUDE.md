@@ -14,7 +14,7 @@ into a dashboard entry, and `get_pipeline_metadata()` exposes it for diagnostics
 |---|---|---|
 | CLASSIFY | always (fixed SEMANTIC result if `GATEKEEPER_ENABLED` is off) | SEMANTIC, confidence 0 |
 | WEB_SEARCH | `search_mode` "on", or "auto" + WEB_SEARCH classification, and the service is available | `web_results=None`, continue |
-| RETRIEVE | memory_need is SEMANTIC, MULTI or PROFILE and the store is non-empty | empty candidates |
+| RETRIEVE | memory_need is in `RETRIEVAL_NEEDS` (SEMANTIC, MULTI, PROFILE) and the store is non-empty | empty candidates |
 | SCORE | candidates exist; reranker if `RERANKER_ENABLED` | passthrough, unchanged order |
 | BUILD_CONTEXT | always | minimal `User: ...\nAssistant:` prompt |
 | GENERATE | always | `cloud_error` event (`CloudGenerationError`) or `error` event |
@@ -28,7 +28,8 @@ into a dashboard entry, and `get_pipeline_metadata()` exposes it for diagnostics
   classification, embeddings and extraction always use `local_llm`.
 - Thinking: `think=` is passed to `generate()` only if the model has `supports_thinking`
   (tags in `config.THINKING_MODELS`). The wrapper calls those models through Ollama's
-  `/api/chat`, always with the same `num_ctx` (a change makes Ollama reload the model) and
+  `/api/chat`, always with the same `num_ctx` (a change makes Ollama reload the model),
+  `keep_alive` set to `config.OLLAMA_KEEP_ALIVE` (a reload is slow and can stall) and
   with thinking off for `generate_json()` and non-streamed calls. When streaming it drops the reasoning and yields `THINKING_STARTED` once, which GENERATE turns into the
   `thinking` event and keeps out of `response_text`.
 - POST_PROCESS bumps `access_count`/`last_accessed` on the scored candidates, then (for

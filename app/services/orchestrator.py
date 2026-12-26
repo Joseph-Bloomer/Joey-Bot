@@ -16,6 +16,10 @@ from utils.time_helpers import utcnow_naive
 
 logger = get_logger()
 
+# Memory needs that search the vector store. PROFILE is one of them because facts about
+# the user are stored as semantic memories.
+RETRIEVAL_NEEDS = ("SEMANTIC", "MULTI", "PROFILE")
+
 
 class ChatOrchestrator:
     """
@@ -215,8 +219,7 @@ class ChatOrchestrator:
         t0 = time.perf_counter()
         memory_need = ctx["classification"].get("memory_need", "SEMANTIC")
 
-        # PROFILE too: facts about the user are stored as semantic memories
-        if memory_need not in ("SEMANTIC", "MULTI", "PROFILE"):
+        if memory_need not in RETRIEVAL_NEEDS:
             ctx["candidates"] = []
             elapsed = (time.perf_counter() - t0) * 1000
             ctx["timings"]["retrieve"] = elapsed

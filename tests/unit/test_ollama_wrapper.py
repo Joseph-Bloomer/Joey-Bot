@@ -49,6 +49,7 @@ class TestThinkingRequest:
         assert args[0] == "http://localhost:1/api/chat"
         assert kwargs["json"]["model"] == "qwen"
         assert kwargs["json"]["think"] is think
+        assert kwargs["json"]["keep_alive"] == config.OLLAMA_KEEP_ALIVE
         assert kwargs["json"]["options"]["num_ctx"] == config.OLLAMA_NUM_CTX
         assert kwargs["json"]["options"]["num_predict"] == max_tokens
         assert kwargs["timeout"] == config.OLLAMA_CHAT_TIMEOUT
@@ -140,6 +141,16 @@ class TestThinkingStream:
         with patch(POST, return_value=_response(*chunks)):
             tokens = list(llm.generate("hi", stream=True, think=False))
         assert tokens == ["He", "[Error: out of memory]"]
+
+    @pytest.mark.parametrize("error", [
+        requests.exceptions.ReadTimeout("Read timed out. (read timeout=300)"),
+        requests.exceptions.ConnectionError("Read timed out."),   # stalled mid-stream
+    ])
+    def test_timeout_explains_what_to_do(self, llm, error):
+        with patch(POST, side_effect=error):
+            tokens = list(llm.generate("hi", stream=True))
+        assert len(tokens) == 1
+        assert tokens[0].startswith("[Error: Ollama sent nothing for")
 
     def test_connection_error_does_not_raise(self, llm):
         with patch(POST, side_effect=requests.exceptions.ConnectionError("refused")):
