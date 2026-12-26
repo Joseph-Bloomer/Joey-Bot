@@ -13,7 +13,7 @@ into a dashboard entry, and `get_pipeline_metadata()` exposes it for diagnostics
 | Stage | Runs when | On error |
 |---|---|---|
 | CLASSIFY | always (fixed SEMANTIC result if `GATEKEEPER_ENABLED` is off) | SEMANTIC, confidence 0 |
-| WEB_SEARCH | `search_mode` "on", or "auto" + WEB_SEARCH classification, and the service is available | `web_results=None`, continue |
+| WEB_SEARCH | `search_mode` "on", or "auto" + WEB_SEARCH classification | `search_error` event, recorded in `errors`, continue without results |
 | RETRIEVE | memory_need is in `RETRIEVAL_NEEDS` (SEMANTIC, MULTI, PROFILE) and the store is non-empty | empty candidates |
 | SCORE | candidates exist; reranker if `RERANKER_ENABLED` | passthrough, unchanged order |
 | BUILD_CONTEXT | always | minimal `User: ...\nAssistant:` prompt |
@@ -46,7 +46,8 @@ becomes SEMANTIC. For WEB_SEARCH, `retrieval_keys` are meant to be search-engine
 `WebSearchService.search()` never raises: it returns `{results, query, result_count, error}`.
 `config.WEB_SEARCH_PROVIDER` picks Ollama (default) or Tavily; both return the same result
 shape. `is_available` requires `WEB_SEARCH_ENABLED` and that provider's API key
-(`OLLAMA_API_KEY` or `TAVILY_API_KEY`). Truncation limits are `config.WEB_SEARCH_*`. `format_for_prompt()` builds the `[Web Search Results]` block;
+(`OLLAMA_API_KEY` or `TAVILY_API_KEY`); `unavailable_reason` says what is missing. Errors are
+worded for the user, who sees them. Truncation limits are `config.WEB_SEARCH_*`. `format_for_prompt()` builds the `[Web Search Results]` block;
 the cite-your-sources instruction is added by `ChatService.build_prompt()`.
 
 ## Retrieval (`retrieval.py`)

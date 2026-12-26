@@ -81,7 +81,7 @@ class ChatOrchestrator:
 
         Yields:
             SSE data strings: {"token": "..."}, {"searching": true}, {"thinking": true},
-            {"cloud_error": true, ...}, and {"done": true}.
+            {"search_error": "..."}, {"cloud_error": true, ...}, and {"done": true}.
         """
         ctx: dict[str, Any] = {
             "user_message": user_message,
@@ -172,7 +172,8 @@ class ChatOrchestrator:
         elif search_mode == "on":
             should_search = True
         elif search_mode == "auto":
-            should_search = (memory_need == "WEB_SEARCH")
+            # Switched off in config is a choice, not a failure: don't report it
+            should_search = memory_need == "WEB_SEARCH" and self.web_search.enabled
 
         if not should_search:
             elapsed = (time.perf_counter() - t0) * 1000
@@ -183,12 +184,15 @@ class ChatOrchestrator:
         if not self.web_search.is_available:
             elapsed = (time.perf_counter() - t0) * 1000
             ctx["timings"]["web_search"] = elapsed
-            logger.warning(f"[WEB_SEARCH] unavailable (missing API key or disabled, {elapsed:.1f}ms)")
+            reason = self.web_search.unavailable_reason
+            logger.warning(f"[WEB_SEARCH] unavailable: {reason} ({elapsed:.1f}ms)")
+            yield self._search_failed(ctx, reason)
             return
 
         # Signal frontend that a search is starting
         yield f'data: {json.dumps({"searching": True})}\n\n'
 
+        error = None
         try:
             query = " ".join(retrieval_keys) if retrieval_keys else ctx["user_message"]
             web_results = self.web_search.search(query)
@@ -208,8 +212,21 @@ class ChatOrchestrator:
             elapsed = (time.perf_counter() - t0) * 1000
             ctx["timings"]["web_search"] = elapsed
             ctx["web_results"] = None
-            ctx["errors"].append({"stage": "WEB_SEARCH", "error": str(e), "fallback": "no web results"})
+            error = str(e)
             logger.warning(f"[WEB_SEARCH] Error: {e} ({elapsed:.1f}ms)", exc_info=True)
+
+        if error:
+            yield self._search_failed(ctx, error)
+
+    @staticmethod
+    def _search_failed(ctx: dict[str, Any], reason: str) -> str:
+        """Record a failed search for the dashboard and return the event that tells the user.
+
+        The reply still goes ahead without web results, so the user must know it may be
+        out of date.
+        """
+        ctx["errors"].append({"stage": "WEB_SEARCH", "error": reason, "fallback": "no web results"})
+        return f"data: {json.dumps({'search_error': reason})}\n\n"
 
     # ------------------------------------------------------------------
     # Stage 2: RETRIEVE

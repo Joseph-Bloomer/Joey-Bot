@@ -7,10 +7,10 @@ end of the SSE stream, then the follow-up requests the browser makes. Generated 
 Reading notes:
 - SSE events are yielded by the orchestrator and relayed unchanged by `main.chat`'s
   `Response(stream_with_context(...))` (main.py:251-272). Each is `data: <json>\n\n`.
-- `"done"` is sent only after a generation that did not raise (orchestrator.py:419). After
+- `"done"` is sent only after a generation that did not raise (orchestrator.py:436). After
   `cloud_error` or `error` there is no `"done"`; the stream just ends.
 - POST_PROCESS runs **after** `"done"` but **before** the HTTP stream closes. The browser's
-  `done` handler only breaks the inner loop (script.js:182-183), so the browser keeps reading
+  `done` handler only breaks the inner loop (script.js:185-186), so the browser keeps reading
   until fact extraction has finished and only then re-enables the input.
 - Constant names (e.g. `MAX_RECENT_MESSAGES`) are in `config.py` or on the class; values are
   not copied here.
@@ -67,7 +67,11 @@ sequenceDiagram
             T-->>W: results
             W-->>O: {results, query, result_count, error}, never raises
         else not available
-            Note over O: skipped with a warning, no SSE event
+            Note over O: no request is made
+        end
+        opt search failed or not available
+            O-)B: SSE {"search_error": reason}, error recorded for the dashboard
+            B->>B: showSearchError(reason) above the reply
         end
     end
 
@@ -169,7 +173,7 @@ sequenceDiagram
     F->>F: _record_pipeline_run() in finally, adds a dashboard entry
     F--)B: HTTP stream closes
 
-    Note over B,F: After the stream closes (script.js:189-218)
+    Note over B,F: After the stream closes (script.js:192-221)
     B->>B: push user and assistant turns to conversationHistory
     opt saved chat
         B->>F: POST /message {role: "user"}

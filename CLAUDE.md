@@ -60,6 +60,7 @@ Pipeline stages (`ChatOrchestrator.process_message`):
 SSE contract for `POST /chat` (each event is `data: <json>\n\n`):
 - `{"token": "..."}`: one streamed chunk
 - `{"searching": true}`: web search started (sent before the search request)
+- `{"search_error": "<reason>"}`: the search failed or isn't set up; the reply follows without it
 - `{"thinking": true}`: the model started reasoning (sent once; the reasoning itself is never sent)
 - `{"cloud_error": true, "error_type": "auth_error|rate_limit|network_error|unknown", "message": "...", "model": "..."}`
 - `{"error": "..."}`: any other generation or stream failure

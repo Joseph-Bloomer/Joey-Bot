@@ -174,6 +174,9 @@ async function sendMessage() {
                         updateStreamingMessage(aiMessageId, data.error, true);
                     } else if (data.searching) {
                         showStatusIndicator(aiMessageId, 'Searching the web\u2026');
+                    } else if (data.search_error) {
+                        removeStatusIndicator(aiMessageId);
+                        showSearchError(aiMessageId, data.search_error);
                     } else if (data.thinking) {
                         showStatusIndicator(aiMessageId, 'Thinking\u2026');
                     } else if (data.token) {
@@ -486,6 +489,17 @@ function removeStatusIndicator(id) {
         const indicator = messageDiv.querySelector('.searching-indicator');
         if (indicator) indicator.remove();
     }
+}
+
+// The reply still arrives, but without web results: say so above it
+function showSearchError(id, reason) {
+    const messageDiv = document.getElementById(id);
+    if (!messageDiv) return;
+    const note = document.createElement('div');
+    note.className = 'search-error-note';
+    note.setAttribute('role', 'status');
+    note.textContent = `Web search failed, so this reply may be out of date. ${reason}`;
+    messageDiv.before(note);
 }
 
 function escapeHtml(text) {

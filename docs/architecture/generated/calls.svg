@@ -51,7 +51,7 @@
 <path d="M630,433 C685,433 685,364 740,364" fill="none" stroke="#888" stroke-width="1" marker-end="url(#arr)"><title>orchestrator.ChatOrchestrator -> web_search.WebSearchService 3 call sites</title></path>
 <path d="M1710,295 C1765,295 1765,226 1820,226" fill="none" stroke="#888" stroke-width="1" marker-end="url(#arr)"><title>retrieval.HybridRetriever -> EXT rank_bm25 (in-process) 2 call sites</title></path>
 <path d="M1710,295 C1765,295 1765,272 1820,272" fill="none" stroke="#888" stroke-width="1" marker-end="url(#arr)"><title>retrieval.HybridRetriever -> data.vector_store.VectorStore 3 call sites</title></path>
-<path d="M990,364 C1045,364 1045,341 1100,341" fill="none" stroke="#888" stroke-width="1" marker-end="url(#arr)"><title>web_search.WebSearchService -> EXT HTTP (requests) 2 call sites</title></path>
+<path d="M990,364 C1045,364 1045,341 1100,341" fill="none" stroke="#888" stroke-width="1" marker-end="url(#arr)"><title>web_search.WebSearchService -> EXT HTTP (requests) 1 call sites</title></path>
 <rect x="380" y="50" width="250" height="30" rx="5" fill="#fde2e2" stroke="#666"/>
 <text x="388" y="69">EXT APScheduler</text>
 <rect x="380" y="96" width="250" height="30" rx="5" fill="#fde2e2" stroke="#666"/>
