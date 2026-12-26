@@ -503,62 +503,6 @@ function escapeHtmlAttr(text) {
         .replace(/>/g, '&gt;');
 }
 
-function formatText(text) {
-    // First escape HTML
-    let formatted = escapeHtml(text);
-
-    // Split into lines to handle bullet points
-    const lines = formatted.split('\n');
-    const formattedLines = lines.map(line => {
-        // Check for bullet point: line starting with "* " (asterisk + space)
-        if (line.match(/^\* /)) {
-            line = '<li>' + line.slice(2) + '</li>';
-        }
-        return line;
-    });
-
-    // Join lines back, wrapping consecutive <li> in <ul>
-    let result = '';
-    let inList = false;
-    for (const line of formattedLines) {
-        if (line.startsWith('<li>')) {
-            if (!inList) {
-                result += '<ul>';
-                inList = true;
-            }
-            result += line;
-        } else {
-            if (inList) {
-                result += '</ul>';
-                inList = false;
-            }
-            result += line + '\n';
-        }
-    }
-    if (inList) {
-        result += '</ul>';
-    }
-
-    // Remove trailing newline
-    result = result.replace(/\n$/, '');
-
-    // Bold: **text** (do this before italic to avoid conflicts)
-    result = result.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
-
-    // Italic: *text* (but not at line start which is bullet, and not part of **)
-    // Use a simpler approach that doesn't require lookbehind
-    result = result.replace(/([^*]|^)\*([^*\n]+)\*([^*]|$)/g, '$1<em>$2</em>$3');
-
-    // Markdown links: [text](url) → clickable <a> tags
-    result = result.replace(/\[([^\]]+)\]\((https?:\/\/[^)]+)\)/g,
-        '<a href="$2" target="_blank" rel="noopener noreferrer" class="source-link">$1</a>');
-
-    // Convert remaining newlines to <br>
-    result = result.replace(/\n/g, '<br>');
-
-    return result;
-}
-
 // Memory management functions (simplified - auto-summarization)
 async function updateMemoryStats() {
     const section = document.getElementById('memory-section');

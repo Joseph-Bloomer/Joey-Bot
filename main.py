@@ -16,7 +16,7 @@ from app.services.chat_service import ChatService
 from app.services.gatekeeper import MemoryGatekeeper
 from app.services.memory_lifecycle import MemoryLifecycle, get_last_lifecycle_run
 from app.services.memory_service import MemoryService
-from app.services.orchestrator import ChatOrchestrator
+from app.services.orchestrator import RETRIEVAL_NEEDS, ChatOrchestrator
 from app.services.reranker import HeuristicReranker
 from utils.logger import get_logger, setup_logging
 from utils.logger import log_token_usage as log_token
@@ -109,7 +109,7 @@ def _record_pipeline_run(orch):
     # Build per-stage status/detail
     error_stages = {e["stage"].lower() for e in errors}
     skip_stages = set()
-    if memory_need in ("NONE", "RECENT", "PROFILE"):
+    if memory_need not in RETRIEVAL_NEEDS:
         skip_stages.update(("retrieve", "score"))
 
     # Web search stage: skipped unless it ran

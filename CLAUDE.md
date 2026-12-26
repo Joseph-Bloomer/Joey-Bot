@@ -105,6 +105,7 @@ the memory lifecycle, and the SQLite ER diagram. `generated/` is produced by
   - `lint_guard`: after a `.py` edit, runs `ruff check` on that file and reports findings; never fixes. If ruff can't run it says so without blocking
   - `stop_guard`: before you finish, runs `tests/unit` if any `.py` files changed
   - `session_brief`: branch, git status and Ollama status at session start
+  - The test and lint hooks run in `.venv` (`project_python.py`), falling back to the `python` on PATH
 - If a hook blocks you, do not work around it. Tell me what was blocked and ask.
 - `.env` is denied to Read/Edit. Never ask for or print API keys.
 

@@ -119,6 +119,9 @@ OLLAMA_NUM_CTX = 8192                  # Context window (tokens): prompt + think
 CHAT_MAX_TOKENS = 1024                 # Max tokens with thinking off (replies, summaries, JSON)
 THINKING_MAX_TOKENS = 4096             # Max tokens with thinking on (reasoning counts too)
 OLLAMA_CHAT_TIMEOUT = 300              # Seconds to wait for the next chunk (or whole answer)
+# How long Ollama keeps the model in memory after a call (its own default is 5 minutes).
+# Loading takes about 45 s and can stall when memory is short. "0" frees the memory at once.
+OLLAMA_KEEP_ALIVE = "30m"
 LOCAL_MODEL_NAMES = {LOCAL_MODEL_DISPLAY_NAME, *EXTRA_LOCAL_MODELS}
 
 # --- Web Search ---
