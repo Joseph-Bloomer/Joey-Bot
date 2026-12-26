@@ -8,11 +8,15 @@ message, and Tavily web search is optional. Every message goes through a determi
 7-stage pipeline in `app/services/orchestrator.py`; `/dashboard` shows each run.
 
 ## Running
+    python -m venv .venv      # first time only
+    .\.venv\Scripts\Activate.ps1   # every new terminal; or call .\.venv\Scripts\python.exe directly
     pip install -r requirements.txt
     ollama serve
     ollama pull gemma3:4b && ollama pull nomic-embed-text
     cp .env.example .env      # optional: GEMINI_API_KEY, TAVILY_API_KEY
     python main.py            # http://localhost:5000
+Dependencies live in `.venv`, not the system Python: `No module named 'flask'` means it isn't
+active. The test and lint commands below need it too.
 `instance/joeybot.db` and `instance/vectordb/` are created on first run. Without a cloud
 key the cloud model is not registered; without `TAVILY_API_KEY` web search is
 unavailable. The app works without either.
