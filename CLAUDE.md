@@ -3,9 +3,9 @@
 ## Overview
 Joey-Bot is a Flask chatbot with three-tier memory: recent raw messages, semantic
 memories in a local Qdrant store, and a rolling per-conversation summary. Chat runs on
-local Qwen 3.8 27B via Ollama, which also does classification, extraction and summaries, so
-only one large model is loaded. A cloud model (Gemini via LiteLLM) can be picked per message,
-and web search (Ollama or Tavily) is optional.
+local Gemma 4 E4B via Ollama (`CHAT_MODEL`), which also does classification, extraction and
+summaries. Other local models (`EXTRA_LOCAL_MODELS`) or a cloud model (Gemini via LiteLLM) can
+be picked per message, and web search (Ollama or Tavily) is optional.
 Every message goes through a deterministic 7-stage pipeline in
 `app/services/orchestrator.py`; `/dashboard` shows each run.
 
@@ -14,7 +14,7 @@ Every message goes through a deterministic 7-stage pipeline in
     .\.venv\Scripts\Activate.ps1   # every new terminal; or call .\.venv\Scripts\python.exe directly
     pip install -r requirements.txt
     ollama serve
-    ollama pull huihui_ai/Qwen3.8-abliterated && ollama pull nomic-embed-text
+    ollama pull huihui_ai/gemma-4-abliterated:e4b && ollama pull nomic-embed-text
     cp .env.example .env      # optional: GEMINI_API_KEY, OLLAMA_API_KEY, TAVILY_API_KEY
     python main.py            # http://localhost:5000
 Dependencies live in `.venv`, not the system Python: `No module named 'flask'` means it isn't

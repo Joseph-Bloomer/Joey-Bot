@@ -38,7 +38,7 @@ workspace "Joey-Bot" "Local-first Flask chatbot with three-tier memory and a det
 
             sqlite = container "SQLite" "instance/joeybot.db: conversations, messages, user profile, token usage (app/data/database.py)." "SQLite" "Database"
             qdrant = container "Qdrant" "instance/vectordb/: semantic memories, collection QDRANT_COLLECTION_NAME, cosine distance. Local (embedded) mode inside the Flask process, no server (app/data/vector_store.py:36)." "qdrant-client, local mode" "Database"
-            ollama = container "Ollama" "Local model server on localhost:11434: Qwen 3.8 27B as CHAT_MODEL (chat, classification, extraction, summaries), nomic-embed-text (embeddings), plus EXTRA_LOCAL_MODELS for chat." "Ollama" "Model"
+            ollama = container "Ollama" "Local model server on localhost:11434: Gemma 4 E4B as CHAT_MODEL (chat, classification, extraction, summaries), nomic-embed-text (embeddings), plus EXTRA_LOCAL_MODELS for chat." "Ollama" "Model"
         }
 
         # ---------------- System context ----------------
