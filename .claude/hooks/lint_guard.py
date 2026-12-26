@@ -12,6 +12,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+from project_python import project_python
+
 
 def main() -> int:
     try:
@@ -27,7 +29,7 @@ def main() -> int:
     project = Path(os.environ.get("CLAUDE_PROJECT_DIR") or event.get("cwd") or ".")
     # --no-fix: report only, even if a config sets fix = true.
     # --force-exclude: honour ruff.toml excludes for a path passed explicitly.
-    cmd = [sys.executable, "-m", "ruff", "check", "--no-fix", "--force-exclude",
+    cmd = [project_python(project), "-m", "ruff", "check", "--no-fix", "--force-exclude",
            "--output-format", "concise", str(edited)]
     try:
         result = subprocess.run(cmd, cwd=project, capture_output=True, text=True,
