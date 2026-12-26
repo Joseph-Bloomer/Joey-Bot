@@ -10,9 +10,10 @@ load_dotenv()  # Load .env file if it exists
 OLLAMA_BASE_URL = "http://localhost:11434/api"
 
 # Model configuration
-# One local model does everything (chat, classification, extraction, summaries). It is too
-# big to share memory with a second chat model, so Ollama would swap them on every message.
-CHAT_MODEL = "huihui_ai/Qwen3.8-abliterated"
+# The default chat model. It also does classification, extraction and summaries for every
+# message, whichever model replies. For the fastest replies, make the model you use most the
+# default: replying with another one can make Ollama swap models (see EXTRA_LOCAL_MODELS).
+CHAT_MODEL = "huihui_ai/gemma-4-abliterated:e4b"
 EMBEDDING_MODEL = "nomic-embed-text"
 
 # LiteLLM model strings (prefixed for provider routing)
@@ -101,17 +102,27 @@ CLOUD_MODELS = {
     },
 }
 CLOUD_ENABLED = any(os.environ.get(m["api_key_env"], "") for m in CLOUD_MODELS.values())
-LOCAL_MODEL_DISPLAY_NAME = "Qwen 3.8 27B (Local)"
+LOCAL_MODEL_DISPLAY_NAME = "Gemma 4 E4B (Local)"
 
 # Extra local Ollama models offered in the model dropdown (display name -> Ollama tag).
 # Chat generation only: classification, extraction and embeddings always use
 # CHAT_MODEL and EMBEDDING_MODEL above. Pull each tag first (`ollama pull <tag>`).
-# If an extra model can't fit in memory next to CHAT_MODEL, using it means slow reloads.
-EXTRA_LOCAL_MODELS: dict[str, str] = {}
+# If an extra model can't fit in GPU memory next to CHAT_MODEL, Ollama reloads both on every
+# message. With 12 GB that includes the 9B models (about 43 s a reply instead of 10 s).
+EXTRA_LOCAL_MODELS: dict[str, str] = {
+    "Anything-3 9B (Local)": "iamherebefore/anything-3:9b",
+    "DeepSeek V4.1 Flash 9B (Local)": "eriktonon/deepseek-v4.1-flash-1017:9b",
+    "Qwen 3.8 27B (Local, slow)": "huihui_ai/Qwen3.8-abliterated",   # 17 GB: swaps with CHAT_MODEL
+}
 
 # Ollama tags that support the Thinking toggle. Ollama rejects think=true for models
 # without the "thinking" capability (check with `ollama show <tag>`), so only list those.
-THINKING_MODELS = {"huihui_ai/Qwen3.8-abliterated"}
+THINKING_MODELS = {
+    "huihui_ai/gemma-4-abliterated:e4b",
+    "iamherebefore/anything-3:9b",
+    "eriktonon/deepseek-v4.1-flash-1017:9b",
+    "huihui_ai/Qwen3.8-abliterated",
+}
 
 # Limits for THINKING_MODELS, which are called straight through Ollama's /api/chat.
 # Every call uses the same num_ctx: Ollama reloads the model when it changes.

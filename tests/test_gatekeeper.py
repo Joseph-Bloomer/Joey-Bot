@@ -88,14 +88,7 @@ class TestClassifyFailOpen:
         result = gk.classify("hello")
         assert result["memory_need"] == "SEMANTIC"
 
-    def test_llm_raises_exception(self):
-        mock_llm = MagicMock()
-        mock_llm.generate_json.side_effect = Exception("connection refused")
-        gk = MemoryGatekeeper(llm=mock_llm, prompts=load_prompts())
-
-        result = gk.classify("hello")
-        assert result["memory_need"] == "SEMANTIC"
-        assert result["confidence"] == 0.0
+    # An LLM that raises is handled by the pipeline: see tests/unit/test_orchestrator.py
 
 
 class TestFormatRecent:

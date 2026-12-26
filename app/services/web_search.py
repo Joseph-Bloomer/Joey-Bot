@@ -13,7 +13,7 @@ from utils.logger import get_logger
 
 logger = get_logger(__name__)
 
-PROVIDERS = ("ollama", "tavily")
+PROVIDERS = {"ollama": "Ollama", "tavily": "Tavily"}   # WEB_SEARCH_PROVIDER value -> name
 TAVILY_API_URL = "https://api.tavily.com/search"
 
 
@@ -32,27 +32,32 @@ class WebSearchService:
         if self.provider == "ollama":
             self.api_key = config.OLLAMA_API_KEY
             self.api_url = config.OLLAMA_WEB_SEARCH_URL
-            key_name = "OLLAMA_API_KEY"
         elif self.provider == "tavily":
             self.api_key = config.TAVILY_API_KEY
             self.api_url = TAVILY_API_URL
-            key_name = "TAVILY_API_KEY"
         else:
-            logger.warning(
-                f"Unknown WEB_SEARCH_PROVIDER '{self.provider}' (expected one of "
-                f"{PROVIDERS}) — web search will be unavailable"
-            )
             self.api_key = ""
             self.api_url = ""
-            key_name = None
 
-        if key_name and not self.api_key:
-            logger.warning(f"{key_name} not set — web search will be unavailable")
+        if self.unavailable_reason:
+            logger.warning(f"Web search will be unavailable: {self.unavailable_reason}")
+
+    @property
+    def unavailable_reason(self) -> str | None:
+        """Why web search can't run, in words the user can act on (None if it can)."""
+        if not self.enabled:
+            return "Web search is turned off (WEB_SEARCH_ENABLED in config.py)."
+        if self.provider not in PROVIDERS:
+            return (f"Unknown WEB_SEARCH_PROVIDER '{self.provider}' "
+                    f"(use {' or '.join(PROVIDERS)}).")
+        if not self.api_key:
+            return f"{self.provider.upper()}_API_KEY is not set in .env."
+        return None
 
     @property
     def is_available(self) -> bool:
         """Check if web search is configured and enabled."""
-        return self.enabled and self.provider in PROVIDERS and bool(self.api_key)
+        return self.unavailable_reason is None
 
     def search(self, query: str) -> dict:
         """Execute a web search and return formatted results.
@@ -63,10 +68,8 @@ class WebSearchService:
         Returns:
             dict with keys: results, query, result_count, error
         """
-        if not self.is_available:
-            return self._error_result(
-                query, "Web search not available (disabled or missing API key)"
-            )
+        if self.unavailable_reason:
+            return self._error_result(query, self.unavailable_reason)
 
         start = time.perf_counter()
         try:
@@ -98,11 +101,25 @@ class WebSearchService:
             logger.warning(
                 f"[WEB_SEARCH] Request error after {elapsed:.1f}ms: {e}"
             )
-            return self._error_result(query, str(e))
+            return self._error_result(query, self._explain(e))
 
     # ------------------------------------------------------------------
     # Internals
     # ------------------------------------------------------------------
+
+    def _explain(self, error: Exception) -> str:
+        """Turn a request error into a message the user can act on."""
+        name = PROVIDERS[self.provider]
+        if isinstance(error, requests.exceptions.ConnectionError):
+            return f"Couldn't connect to {name}."
+        status = getattr(getattr(error, "response", None), "status_code", None)
+        if status in (401, 403):
+            return f"{name} rejected the API key."
+        if status == 402:
+            return f"{name} needs usage credits or a paid plan for web search."
+        if status in (429, 432, 433):   # 432 and 433 are Tavily's plan and spending limits
+            return f"{name}'s usage limit has been reached."
+        return str(error)
 
     def _request(self, query: str) -> list[dict]:
         """Call the configured provider and return its raw result list.
@@ -110,24 +127,15 @@ class WebSearchService:
         Both providers return ``{"results": [{"title", "url", "content"}, ...]}``.
         Raises requests exceptions (or ValueError on bad JSON); search() catches them.
         """
-        if self.provider == "ollama":
-            resp = requests.post(
-                self.api_url,
-                json={"query": query, "max_results": self.max_results},
-                headers={"Authorization": f"Bearer {self.api_key}"},
-                timeout=self.timeout,
-            )
-        else:
-            resp = requests.post(
-                self.api_url,
-                json={
-                    "api_key": self.api_key,
-                    "query": query,
-                    "max_results": self.max_results,
-                    "search_depth": self.search_depth,
-                },
-                timeout=self.timeout,
-            )
+        payload = {"query": query, "max_results": self.max_results}
+        if self.provider == "tavily":
+            payload["search_depth"] = self.search_depth
+        resp = requests.post(
+            self.api_url,
+            json=payload,
+            headers={"Authorization": f"Bearer {self.api_key}"},
+            timeout=self.timeout,
+        )
         resp.raise_for_status()
         return (resp.json() or {}).get("results") or []
 

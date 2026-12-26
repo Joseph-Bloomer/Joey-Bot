@@ -550,6 +550,20 @@ body {
     color: #fff;
 }
 
+/* Shown above a reply when its web search failed */
+.search-error-note {
+    align-self: center;
+    width: calc(100% - 40px);
+    max-width: 860px;
+    margin: 0 auto;
+    padding: 8px 14px;
+    border: 1px solid #fcd34d;
+    border-radius: 10px;
+    background: #fffbeb;
+    color: #92400e;
+    font-size: 13px;
+}
+
 /* Searching indicator */
 .searching-indicator {
     display: flex;

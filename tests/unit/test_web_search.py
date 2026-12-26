@@ -184,13 +184,29 @@ class TestSearch:
         assert result["results"] == []
 
     @patch("app.services.web_search.requests.post")
-    def test_http_error_status_returns_error_dict(self, mock_post, service):
-        """A 401 or 400 response returns an error dict, not raise."""
-        mock_post.return_value = _tavily_response(status_code=401)
+    def test_request_shape(self, mock_post, service):
+        """Tavily takes the key as a Bearer header; it must not be in the body."""
+        mock_post.return_value = _tavily_response(SAMPLE_RESULTS)
+        service.search("q")
+
+        kwargs = mock_post.call_args.kwargs
+        assert kwargs["headers"] == {"Authorization": f"Bearer {service.api_key}"}
+        assert kwargs["json"] == {"query": "q", "max_results": 3, "search_depth": "basic"}
+
+    @pytest.mark.parametrize(("status", "reason"), [
+        (401, "rejected the API key"),
+        (402, "needs usage credits"),
+        (429, "usage limit"),
+        (432, "usage limit"),
+    ])
+    @patch("app.services.web_search.requests.post")
+    def test_http_error_status_is_explained(self, mock_post, service, status, reason):
+        """An HTTP error returns an error dict worded for the user, never raises."""
+        mock_post.return_value = _tavily_response(status_code=status)
 
         result = service.search("test query")
 
-        assert result["error"] is not None
+        assert reason in result["error"]
         assert result["results"] == []
         assert result["result_count"] == 0
 

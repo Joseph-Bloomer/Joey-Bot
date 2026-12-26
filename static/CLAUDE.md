@@ -17,6 +17,7 @@ Vanilla JS, no build step.
 `sendMessage()` POSTs `/chat` with `message, mode, search_mode, thinking, model,
 conversation_id, history`, then reads the SSE stream (contract in the root CLAUDE.md):
 - `searching` / `thinking` → `showStatusIndicator()`; the first `token` removes it
+- `search_error` → `showSearchError()`: a note above the reply, which still arrives
 - `token` → `appendToStreamingMessage()`; raw text accumulates in `streamingRawText[id]`
 - `cloud_error` → `showCloudErrorFallback()`; `error` → `updateStreamingMessage(..., isError)`
 After the stream ends it appends both turns to `conversationHistory`. For saved chats it
